@@ -45,18 +45,14 @@ export function manualWallet(address, notify = console.log) {
     },
   };
 }
-export async function startMerchant(env) {
+export async function startMerchant(env, onReady = () => {}) {
   check(env.ORBIT_TESTNET === '1' && env.OVERPAY_TOKEN, 'Use Start-Coach.cmd or follow COACH.md');
   const provider = env.ORBIT_UTEST_ADDRESS ? manualWallet(env.ORBIT_UTEST_ADDRESS) : wallet(env);
   check(provider.manual || (env.ZECD_USER && env.ZECD_PASSWORD), 'Missing wallet settings');
   const ready = () => checkCredits(env.OVERPAY_TOKEN);
-  try {
-    await ready();
-    console.log('Overpay key and minimum Core balance checked. No inference order has been created.');
-  } catch (error) {
-    console.error('Merchant stopped.', error.message);
-    process.exit(1);
-  }
+  await ready();
+  onReady();
+  console.log('Overpay key and minimum Core balance checked. No inference order has been created.');
   if (provider.manual) {
     console.log('Verify the exact memo, ' + amount + ' TAZ and at least 3 confirmations in your wallet.');
     console.log('Only then type: approve OD-… received_txid_in_lowercase_hex');
@@ -78,5 +74,10 @@ export async function startMerchant(env) {
   );
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await startMerchant(process.env);
+  try {
+    await startMerchant(process.env);
+  } catch (error) {
+    console.error('Merchant stopped.', error.message);
+    process.exitCode = 1;
+  }
 }
