@@ -93,16 +93,17 @@ const surface = [
   ['#340f32', '#641733', '#9f262d', '#dc3923', '#ff6228', '#ff9e40', '#ffdc76'],
   ['#200e50', '#411e82', '#6231b2', '#824ad8', '#ae6ef7', '#d19cff', '#fed5ff'],
 ];
-function sphere(c, k, cx, cy, r) {
-  const rand = rng(12 + k);
+function sphere(c, k, cx, cy, r, world = k) {
+  const rand = rng(12 + world);
   const pal = palettes[k];
   glow(c, cx, cy, r * 1.64, pal[4] + 'af');
   const ring = (front) => {
-    if (k !== 2) return;
+    if (k !== 2 || world === 11) return;
     for (let y = -58; y < 58; y++)
       for (let x = -77; x < 77; x++) {
-        const u = x * 0.937 - y * 0.35,
-          v = x * 0.35 + y * 0.937;
+        const angle = world === 6 ? -0.86 : world === 8 ? 0.11 : 0.358;
+        const u = x * Math.cos(angle) - y * Math.sin(angle),
+          v = x * Math.sin(angle) + y * Math.cos(angle);
         const d = Math.sqrt(u * u + v * v * 18) / r;
         if (v > 0 !== front || d < 1.17 || d > 1.91) continue;
         const color =
@@ -124,6 +125,21 @@ function sphere(c, k, cx, cy, r) {
         if (color) pixel(c, x + cx, y + cy, color);
       }
   };
+  if (world === 3 || world === 5) {
+    for (let i = 0; i < 140; i++) {
+      const a = (i * Math.PI) / 70,
+        reach = r + (world === 3 ? Math.pow(Math.cos(a * 7), 12) * 14 : rand() * 8);
+      for (let v = r; v < reach; v++)
+        pixel(
+          c,
+          Math.round(cx + v * Math.cos(a)),
+          Math.round(cy + v * Math.sin(a)),
+          v > reach - 2 ? '#fff4a4' : pal[2],
+          2,
+          2,
+        );
+    }
+  }
   ring(false);
   for (let i = -r; i <= r; i++)
     for (let j = -r; j <= r; j++) {
@@ -135,7 +151,7 @@ function sphere(c, k, cx, cy, r) {
         a = Math.atan2(x, z),
         b = Math.asin(y);
       const light = clamp(-x * 0.64 - y * 0.63 + z * 0.39 + rand() * 0.055);
-      const u = a * 3 + 17 * k,
+      const u = a * 3 + 17 * world,
         v = b * 3 + 4 * k;
       const n = fbm(u, v),
         m = fbm(u * 1.8 + 7, v * 2);
@@ -163,6 +179,16 @@ function sphere(c, k, cx, cy, r) {
         shade += Math.sin(band * 3.5) * 0.7 + Math.sin(band * 8) * 0.35;
         if (Math.sin(band * 3.5) > 0.8) shade += 0.8;
       }
+      if (world === 4) {
+        colors = ['#08273c', '#0f5977', '#228eae', '#45d3cf', '#84f3ff', '#c5fffd', '#ffffff'];
+        shade = light * 4.4 + Math.floor(m * 3) - 0.6 + Math.abs(b) * 1.5;
+        if (Math.abs(n - 0.48) < 0.032) shade -= 2;
+      }
+      if (world === 7 && Math.cos(a * 12) * Math.cos(b * 12) > 0.76) shade = 6;
+      if (world === 9)
+        shade = Math.max(0, light * 4 + Math.floor(n * 4) - 1) + (Math.abs(b) < 0.08 ? 2 : 0);
+      if (world === 10) shade += Math.sin(24 * b + 4 * m);
+      if (world === 11) shade = d < 0.52 ? 0 : d < 0.6 ? 6 : 2 + light * 3 + Math.cos(a * 6);
       let col = colors[Math.floor(Math.max(0, Math.min(6, shade)))];
       if (d > 0.89 && light > 0.4) col = colors[5];
       if (d > 0.948) col = light > 0.27 ? pal[3] : colors[3];
@@ -171,8 +197,9 @@ function sphere(c, k, cx, cy, r) {
     }
   ring(true);
 }
-export function worlds() {
-  document.querySelectorAll('.scene').forEach((cv, k) => {
+export function worlds(scope = document) {
+  scope.querySelectorAll('.scene').forEach((cv, k) => {
+    k = Number(cv.dataset.kind ?? k);
     const c = cv.getContext('2d'),
       rand = rng(k + 69),
       p = palettes[k];
@@ -192,7 +219,13 @@ export function worlds() {
         y = 74 + rand() * 44;
       pixel(c, x, y, p[2] + '44', Math.floor(rand() * 22) + 1);
     }
-    sphere(c, k, 80, 64, k === 2 ? 33 : 37);
+    const id = Number(cv.dataset.world ?? k);
+    const radius = [37, 37, 33, 31, 34, 35, 30, 37, 32, 35, 33, 36][id];
+    sphere(c, k, 80, 64, radius, id);
+    if ([4, 7, 10].includes(id)) {
+      sphere(c, k, 130, 50, 8);
+      if (id !== 4) sphere(c, k, 30, 77, 5);
+    }
     for (let layer = 0; layer < 4; layer++) {
       for (let x = 0; x < w; x++) {
         const side = Math.pow(Math.abs(x - 80) / 80, 1.5);
@@ -261,8 +294,8 @@ const sprites = [
     ' abbbaabbbbaabbba ',
   ],
 ];
-export function portraits() {
-  document.querySelectorAll('.avatar').forEach((cv, i) => {
+export function portraits(scope = document) {
+  scope.querySelectorAll('.avatar').forEach((cv, i) => {
     cv.width = 18;
     cv.height = 18;
     const c = cv.getContext('2d');

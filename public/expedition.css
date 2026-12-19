@@ -1,0 +1,709 @@
+.voy {
+  --accent: #7eece4;
+}
+.voy .nav {
+  width: min(1220px, 95%);
+  min-height: 72px;
+}
+.voy .modes a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 15px;
+  color: #b6bfda;
+  text-decoration: none;
+}
+.voy .modes a:hover {
+  color: white;
+}
+.voy .brand {
+  font-size: 17px;
+}
+.voy main {
+  width: min(1130px, 94%);
+  margin: clamp(18px, 3.2vh, 40px) auto 0;
+}
+.voy .scoreboard {
+  max-width: 1000px;
+  margin-bottom: clamp(16px, 2.5vh, 30px);
+}
+.voy .pilot {
+  width: 35%;
+}
+#timeline {
+  flex-direction: column;
+  gap: 13px;
+  font: 15px Arcade;
+}
+#track {
+  display: flex;
+  gap: 6px;
+}
+#track i {
+  width: 21px;
+  height: 6px;
+  transform: skew(-20deg);
+  background: #343953;
+}
+#track .now {
+  background: #ffdc6a;
+  box-shadow: 0 0 12px #ffb62388;
+}
+#track .past {
+  background: var(--accent);
+}
+#event {
+  background: linear-gradient(105deg, #1a2942ed, #11152deb 65%, #1a1c3bec);
+  border: 1px solid #404e76;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  padding: 10px 17px;
+  min-height: 68px;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+#event[data-event='1'],
+#event[data-event='4'] {
+  background: linear-gradient(115deg, #102b47, #111a35);
+}
+#event[data-event='2'],
+#event[data-event='6'] {
+  background: linear-gradient(115deg, #45213b, #1e1834);
+}
+#emblem {
+  color: var(--gold);
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  transform: rotate(45deg);
+  border: 1px solid #ffd26888;
+  border-radius: 9px;
+  margin: 0 6px;
+}
+#emblem i {
+  transform: rotate(-45deg);
+}
+#emblem svg,
+#emblem i {
+  width: 23px;
+  height: 23px;
+}
+#eventName {
+  font: 17px Russo;
+  color: var(--gold);
+}
+#condition,
+#hint {
+  font: 14px/1.4 Mono;
+  color: #c1cce8;
+}
+#condition {
+  margin-top: 2px;
+}
+#pace {
+  flex: none;
+  margin-left: auto;
+  border-radius: 7px;
+  border: 1px solid #4a5278;
+  background: #10152b;
+  padding: 9px 11px;
+  color: #dee6ff;
+  font: 13px Mono;
+}
+#pace:before {
+  content: '◷';
+  font: 17px Arial;
+  color: var(--accent);
+}
+#pace.hurry {
+  color: var(--rose);
+}
+#worlds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.voy .planet {
+  border-radius: 14px;
+  background: linear-gradient(180deg, #101329, #11172f);
+  display: flex;
+  flex-direction: column;
+}
+.vista {
+  position: relative;
+  isolation: isolate;
+}
+.attack {
+  display: block;
+  width: 100%;
+  position: relative;
+}
+.attack:active:enabled {
+  transform: none;
+}
+.voy .scene {
+  filter: hue-rotate(var(--h));
+  aspect-ratio: 160/132;
+  width: 100%;
+  height: auto;
+}
+.voy .attack:enabled:hover .scene {
+  filter: hue-rotate(var(--h)) brightness(1.15);
+}
+.planetTitle {
+  pointer-events: none;
+  position: absolute;
+  top: 12px;
+  left: 13px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.planetTitle b {
+  color: var(--tone);
+  font: clamp(11px, 1.12vw, 15px) Arcade;
+  letter-spacing: -0.5px;
+  text-transform: uppercase;
+  text-shadow: 1px 2px #070b1b;
+}
+.planetTitle span {
+  border: 1px solid #ffffff2b;
+  border-radius: 7px;
+  padding: 4px 7px;
+  background: #101532;
+  color: var(--gold);
+  font-size: 15px;
+}
+.signal,
+.voy .outcome {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  background: #0c0f23ed;
+  border: 1px solid #563652;
+  border-radius: 7px;
+  color: #f5b6d4;
+  font: 13px Mono;
+  white-space: nowrap;
+  gap: 6px;
+}
+.signal:active:enabled {
+  transform: translate(-50%, 2px);
+}
+.signal.exact {
+  color: #ff81ab;
+  border-color: #bc587a;
+}
+.signal[data-probe] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.signal i,
+.signal svg {
+  width: 15px;
+  height: 15px;
+}
+.voy .outcome {
+  font: 14px Russo;
+}
+.voy .won .outcome {
+  color: var(--ice);
+  border-color: currentColor;
+}
+.voy .lost .outcome {
+  color: var(--rose);
+  border-color: currentColor;
+}
+.trait {
+  padding: 6px 10px;
+  text-wrap: balance;
+  min-height: 54px;
+  width: 100%;
+  font: 14px/1.3 Russo;
+  color: #e1e5fa;
+  text-align: center;
+  border-bottom: 1px solid #282e4c;
+}
+.trait b {
+  font: 14px Arcade;
+  color: var(--gold);
+}
+.order,
+.voy .pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 70px;
+  padding: 10px 14px;
+  gap: 5px;
+}
+.order button {
+  width: 45px;
+  height: 43px;
+  font: 25px Russo;
+  border-radius: 9px;
+  border: 1px solid var(--edge);
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 13%, #0d1326);
+  box-shadow: 0 3px #090b18;
+}
+.order button:disabled {
+  opacity: 0.37;
+}
+.order output,
+.voy .pair b {
+  font: 21px Arcade;
+  color: #fff;
+}
+.order output:before {
+  content: 'ϟ';
+  font: 21px Russo;
+  color: var(--tone);
+  margin-right: 6px;
+}
+.voy .pair {
+  justify-content: center;
+  gap: 16px;
+}
+.voy .pair b:first-child {
+  color: var(--ice);
+}
+.voy .pair b:last-child {
+  color: var(--rose);
+}
+.voy .pair small {
+  font: 14px Russo;
+  color: var(--dim);
+}
+#panel {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 20px 19px;
+  border: 1px solid #394164;
+  border-radius: 14px;
+  background: #10142bf7;
+  box-shadow: 0 5px #070919;
+}
+#reserve,
+#result {
+  flex: 1;
+  min-width: 0;
+}
+#result {
+  font-size: 21px;
+  color: var(--gold);
+  text-align: center;
+}
+#reserve > div,
+#commands,
+#hangar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#reserve > div {
+  justify-content: space-between;
+}
+#fuel {
+  font: 15px Mono;
+  color: var(--gold);
+}
+#cells {
+  margin-top: 10px;
+  gap: 4px !important;
+}
+#cells i {
+  flex: 1;
+  height: 12px;
+  border-radius: 2px;
+  background: #2c314f;
+}
+#cells i.lit {
+  background: linear-gradient(#ffec8e, #ffb22c);
+  box-shadow: 0 0 10px #f2a62b35;
+}
+#commands .minor {
+  height: 48px;
+  min-width: 48px;
+}
+#suggest {
+  padding: 0 16px;
+  color: var(--accent);
+}
+#commands button:disabled {
+  opacity: 0.4;
+}
+#hint {
+  text-align: center;
+  min-height: 21px;
+  margin: 16px auto 14px;
+}
+#hangar {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+#hangar button {
+  font: 14px Russo;
+  color: #c4ccec;
+  min-height: 33px;
+}
+#hangar #radar {
+  color: #e0b0ff;
+}
+#hangar #chain,
+#hangar .ready {
+  color: var(--accent);
+}
+#hangar button:hover {
+  text-decoration: underline;
+}
+#hangar svg,
+#hangar i {
+  width: 17px;
+  height: 17px;
+}
+.logrow {
+  padding: 12px 0;
+  border-bottom: 1px solid #34385b;
+  color: #b2c0de;
+  font: 13px Mono;
+}
+.logrow b {
+  font: 15px Russo;
+  color: white;
+}
+.logrow.here b,
+.logrow small {
+  color: var(--accent);
+}
+#content .logrow p {
+  margin: 6px 0;
+  font: 14px/1.4 Mono;
+}
+#content code {
+  word-break: break-all;
+  display: block;
+  font: 12px/1.5 Mono;
+}
+#readings table {
+  font: 12px Mono;
+  width: 100%;
+}
+#readings th,
+#readings td {
+  padding: 6px 2px;
+}
+.themes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.themes button {
+  border-radius: 10px;
+  color: white;
+  height: 80px;
+  flex-direction: column;
+  background: linear-gradient(160deg, #29264b, #464789);
+}
+.themes button:disabled {
+  opacity: 0.6;
+}
+.themes [data-theme='ember'] {
+  background: linear-gradient(145deg, #982b68, #e16045);
+}
+.themes [data-theme='aurora'] {
+  background: linear-gradient(145deg, #18607d, #25af8a);
+}
+.themes [data-theme='crown'] {
+  background: linear-gradient(145deg, #76521b, #c8973d);
+}
+body[data-theme='ember'] #sky {
+  filter: hue-rotate(117deg) saturate(2);
+}
+body[data-theme='aurora'] #sky {
+  filter: hue-rotate(-65deg) brightness(1.3);
+}
+body[data-theme='crown'] #sky {
+  filter: hue-rotate(163deg) brightness(1.45);
+}
+body[data-theme='crown'] #event {
+  border-color: var(--gold);
+}
+body[data-theme='ember'] #event {
+  border-color: #ff966d;
+}
+body[data-theme='aurora'] #event {
+  border-color: #62f2cb;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .voy .card.impact .scene {
+    animation: recoil 0.56s ease-out;
+  }
+  .voy .card.impact .outcome {
+    animation: none;
+  }
+  #track .now {
+    animation: glimmer 1.8s infinite alternate;
+  }
+  @keyframes glimmer {
+    to {
+      box-shadow: 0 0 16px #ffc741;
+      opacity: 0.66;
+    }
+  }
+  @keyframes recoil {
+    0% {
+      transform: scale(1.08);
+      filter: hue-rotate(var(--h)) brightness(1.7);
+    }
+  }
+}
+@media (max-width: 1040px) {
+  .voy .brand {
+    font-size: 14px;
+  }
+  .voy .brand img {
+    height: 34px;
+    margin-right: 6px;
+  }
+  .voy .modes button,
+  .voy .modes a {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  #worlds {
+    gap: 9px;
+  }
+  .order {
+    padding: 9px;
+    height: 60px;
+  }
+  .order button {
+    width: 37px;
+    height: 36px;
+  }
+  .trait {
+    font-size: 13px;
+    min-height: 58px;
+  }
+  #earn {
+    display: none;
+  }
+  .planetTitle {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+  }
+  .planetTitle span {
+    padding: 2px 4px;
+    font-size: 13px;
+  }
+  .order output {
+    font-size: 17px;
+  }
+}
+@media (max-width: 760px) {
+  .voy main {
+    width: 95%;
+    margin: 12px auto;
+  }
+  .voy .nav {
+    min-height: 0;
+    padding: 8px 0;
+  }
+  .voy .modes {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+  }
+  .voy .modes a,
+  .voy .modes button {
+    height: 27px;
+    flex: 1;
+  }
+  .voy .tools button {
+    height: 34px;
+    min-width: 33px;
+  }
+  .voy .tools {
+    gap: 5px;
+  }
+  .voy .brand {
+    font-size: 12px;
+  }
+  .voy .scoreboard {
+    margin-bottom: 12px;
+  }
+  #worlds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .voy .vista {
+    height: clamp(95px, 26vw, 150px);
+  }
+  .attack,
+  .voy .scene {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+  }
+  .voy .scene {
+    object-fit: contain;
+    background: radial-gradient(#111739, #0b0e22);
+  }
+  .planetTitle b {
+    font: 11px Arcade;
+  }
+  .planetTitle {
+    left: 7px;
+    top: 6px;
+  }
+  .planetTitle span {
+    font: 12px Russo;
+  }
+  .signal,
+  .voy .outcome {
+    font-size: 11px;
+    padding: 2px 6px;
+    bottom: 0;
+  }
+  .trait {
+    font-size: 12px;
+    padding: 3px 5px;
+    min-height: 40px;
+  }
+  .order,
+  .voy .pair {
+    padding: 4px 7px 7px;
+    height: 45px;
+  }
+  .order button {
+    width: 38px;
+    height: 33px;
+    font-size: 19px;
+  }
+  .order output:before {
+    font-size: 15px;
+  }
+  .order output,
+  .voy .pair b {
+    font-size: 15px;
+  }
+  #event {
+    padding: 7px 9px;
+    min-height: 48px;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  #eventName {
+    font-size: 14px;
+  }
+  #emblem {
+    display: none;
+  }
+  #condition,
+  #hint {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  #pace {
+    font-size: 10px;
+    gap: 4px;
+    padding: 6px;
+  }
+  #timeline {
+    gap: 7px;
+    font-size: 9px;
+  }
+  .voy .pilot strong {
+    font-size: 17px;
+  }
+  .voy .pilot {
+    width: 33%;
+  }
+  #track {
+    gap: 3px;
+  }
+  #track i {
+    width: 10px;
+    height: 4px;
+  }
+  #panel {
+    gap: 8px;
+    padding: 10px;
+    margin-top: 13px;
+    flex-wrap: wrap;
+  }
+  #reserve {
+    font-size: 12px;
+  }
+  #cells {
+    margin-top: 4px;
+    gap: 2px !important;
+  }
+  #cells i {
+    height: 8px;
+  }
+  #fuel {
+    font-size: 12px;
+  }
+  #launch {
+    width: 100%;
+    min-height: 40px;
+    font-size: 16px;
+  }
+  #commands .minor {
+    height: 33px;
+    min-width: 32px;
+    font-size: 12px;
+  }
+  #commands svg,
+  #commands i {
+    height: 14px;
+    width: 14px;
+  }
+  #suggest {
+    padding: 0 6px;
+  }
+  #hint {
+    margin: 10px auto 5px;
+    min-height: 14px;
+  }
+  #hangar {
+    gap: 4px 12px;
+  }
+  #hangar button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #result {
+    flex-basis: 100%;
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .voy .tools button {
+    min-width: 26px;
+  }
+  .voy .brand {
+    font-size: 10px;
+  }
+  .planetTitle b {
+    font-size: 9px;
+  }
+  .trait {
+    font-size: 11px;
+  }
+  .voy .modes a,
+  .voy .modes button {
+    font-size: 12px;
+  }
+}

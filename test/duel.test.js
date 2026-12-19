@@ -1,3 +1,5 @@
+import { funded } from '../support/pilot.js';
+import { relay } from '../relay.js';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -147,9 +149,11 @@ test('bot seals first and does not expose its move to the client', async () => {
   await audit(await reveal(g, p));
 });
 test('HTTP server serves game, denies private files and foreign origins, and permits offline play', async (t) => {
+  const service = relay(),
+    entry = funded(service);
   const server = makeServer(async () => {
     throw Error('no network');
-  }).listen(0, '127.0.0.1');
+  }, service).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => server.close());
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -157,7 +161,7 @@ test('HTTP server serves game, denies private files and foreign origins, and per
   for (const path of ['/server.js', '/chain.js', '/.git/config', '/package.json'])
     assert.ok(!(await fetch(base + path)).ok);
   const headers = { 'content-type': 'application/json' };
-  const options = { method: 'POST', headers, body: JSON.stringify({ bot: true }) };
+  const options = { method: 'POST', headers, body: JSON.stringify({ bot: true, ...entry }) };
   const { state } = await (await fetch(base + '/create', options)).json();
   assert.equal(state.source, 'archive');
   assert.equal(

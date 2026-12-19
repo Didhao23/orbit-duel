@@ -1,4 +1,6 @@
-# Orbit Duel v1
+# Orbit Duel · OD1 classic duel format
+
+This document describes the three-round replay format. Seven-sector expeditions keep a separate in-game log. zecOrbit entries, bonuses and reactions are excluded from OD1.
 
 A single, portable match can be checked in an ordinary browser or Node.js. All three prices are public before a move. No promise of unpredictable randomness is required.
 

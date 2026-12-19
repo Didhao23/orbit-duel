@@ -1,69 +1,78 @@
 # Orbit Duel
 
-**Zcash Build Weekend 2026 · Category V · Games & Entertainment**
+**Zcash Build Weekend 2026 · V · Games & Entertainment · Optional Overpay challenge**
 
-Can an entire strategy duel fit inside one Zcash memo? Orbit Duel packs three rounds, six commitments, six revealed fleets, their salts, the block inputs and the final score into **500 bytes**. The recipient can check it locally.
+A strategy game for two people who want to compare hidden moves and share a verifiable result. An entire three-round duel fits in one 500-byte Zcash text memo. A longer solo expedition turns uncertainty into a tactical choice. You can spend energy to capture a valuable world, take a penalty to save the next turn, or win by sending less.
 
-[Coach setup](COACH.md) · [Rules and wire format](PROTOCOL.md) · [Example replay](example.txt) · [License](LICENSE)
+[Run the game](#4-installation) · [Testnet pass](COACH.md) · [Duel replay format](PROTOCOL.md) · [Example](example.txt) · [License](LICENSE)
 
-![Orbit Duel showing three planets and a mainnet block](preview.png)
+![Four worlds with hidden orders in a seven-round expedition](preview.png)
 
 ## 1. Team
 
-| Name | Role |
+| Contributor | Role |
 | --- | --- |
-| chinusoid | Project lead and category selection |
+| chinusoid | Project lead, game direction, progression, world and reward design |
 
-The contributor is listed under their development alias.
+The contributor uses a development alias. AI assistance is described below.
 
-## 2. Project Description
+## 2. Project description
 
-Friends playing a simultaneous strategy game over chat have a problem. Whoever moves last could adapt their fleet after seeing the opponent's choice. A final screenshot also gives spectators little evidence of how the score was calculated.
+### Earn your entry
 
-Orbit Duel gives both players a public map and a private planning phase. Each player divides 12 energy among three planets. A larger fleet captures that planet's stars. Tied fleets earn nothing there. Players receive fresh energy for each of three rounds. The higher total wins. The bot and two-browser modes use the same referee. English and Russian are available.
+A new browser profile starts at zero. Earn **zecOrbit**, a game currency with no exchange, purchase, transfer or withdrawal. No wallet is needed to play. The same balance works across Expedition, Duels and Shop on a given server.
 
-The replay lets a recipient inspect every planet and recompute the result without an account, a live room or a persistent match database.
+- **Flight school** is always available. Compare three fleets, choose the largest score margin and earn 3 for a correct answer. Wrong answers cost nothing.
+- **Check a Zcash block** earns 10 for a new, successfully matched public report. Flight school remains available if the explorer is offline.
+- **Star sprint** in Duels has three scenarios in 30 seconds. Two correct answers earn 10 once a day. Daily missions reward completing a duel, capturing the featured world three times and completing a ranked match. In Expedition the daily bonuses are 5 for finishing and 10 for winning. The daily reset follows Astana time, UTC+5.
+- Pick a level based solely on the available balance. The multiplier scales both the entry and the base win reward. Each player receives their own result from the game. There is no shared pot.
 
-### Ranked play and events
+| Level | Cost in zecOrbit | Win credit | Draw credit | Loss credit |
+| --- | ---: | ---: | ---: | ---: |
+| ×3 | 3 | 6 | 3 | 0 |
+| ×5 | 5 | 10 | 5 | 0 |
+| ×10 | 10 | 20 | 10 | 0 |
+| ×20 | 20 | 40 | 20 | 0 |
+| ×50 | 50 | 100 | 50 | 0 |
 
-Open **Ranked → Find opponent** in two separate browser profiles on the same server. Each pilot begins at 1000 Elo. The queue starts within 100 points and widens by 50 every ten seconds, up to 1000. There is no bot fallback. Each round lasts up to 120 seconds. One inactive player forfeits, two idle players void the match. Elo uses K = 32. Bot and friend matches are unrated. The leaderboard displays the top 50 pseudonymous pilots on this server. A fresh browser profile creates a new identity.
+Solo games debit once at creation. A friend invitation or ranked queue only charges once both seats match and both balances pass a second check. A cancelled search costs nothing. Entries to unfinished solo games are lost. In ranked play, one inactive player can forfeit. A timeout with neither side ahead in the protocol cancels the match and refunds both entries. The server settles each game once. The browser uses a per-attempt receipt to recover a lost response during the lifetime of the room.
 
-Daily missions reward finishing a full duel (+5), capturing the featured planet three times (+10) and completing a ranked match (+15). Star sprint asks players to pick the highest scoring margin in three tactical puzzles within 30 seconds. At least two correct answers earn 10 Orbit once daily. Events reset at midnight UTC+5. Sound is synthesized in the browser and can be muted. Particle effects respect reduced motion.
+### Expedition
 
-## 3. Zcash Integration
+Seven sectors present four worlds each. All 12 worlds appear during the run. Base energy changes from 12 to 9, 16, 12, 10, 15 and 14. Events include a blackout, double star rewards, a sweep bonus, and a finale with doubled base values. Choose untimed play or a 20-second local timer. Tap a planet to allocate energy and tap its rule for examples.
 
-### Earn cosmetic rewards for public data checks
+- On **Thorn** a one-unit lead wins. At a difference of two or more the smaller fleet wins. So 3 beats 2, 1 beats 3 and 4 beats 9. Equal fleets tie.
+- Missing **Frost** costs two energy next turn, even on a tie. **Helios** gives its owner two extra energy for the next turn. Failing to take **Rift** costs two stars.
+- **Vesper** rewards the fleet closest to four. **Echo** also counts half of the left neighbour's energy. Other worlds change the value of odd numbers, impose limits or give bonuses.
+- Nova chooses an order before you deploy. Exact signals and ranges are visible. The server keeps the remaining numbers private. The optional testnet pass reveals past bid details and salts, offers one scan of a hidden bid per sector and enables an AI pilot for that run. The log verifies revealed orders against the recorded commitments. These benefits stay in solo play.
 
-Choose **Earn → Check a block**. The browser gets an ordered list of public transaction IDs for a recent block. It recomputes the transaction Merkle root using Web Crypto. The server independently computes the same tree using Node and compares it to the root reported by the explorer. Each newly verified block earns 10 Orbit coins. A pilot suit costs 10, 20 or 30 coins. Suits are cosmetic. Ranked opponents can see your suit.
+### Duels and Shop
 
-The [JSON feed](http://127.0.0.1:3031/reports) publishes the height, block hash, transaction count, two roots, time and result. Wallet and explorer developers can reproduce a discrepancy with the [block dashboard](https://api.blockchair.com/zcash/dashboards/block/3692595) and [Zebra's transaction tree specification](https://github.com/ZcashFoundation/zebra/blob/main/zebra-chain/src/block/merkle.rs). This tests one explorer's internal consistency. It does not validate consensus, prove mining work or mint ZEC.
+Three-round duels have exactly 12 energy per player per round. Allocate more than your rival to capture a planet's stars. A tie on a planet gives neither player its stars. Play Nova, invite another browser profile, or enter a human-only ranked queue. Players start at 1000 Elo. A ±100 search window grows by 50 every ten seconds up to ±1000. A round lasts up to 120 seconds in ranked play. The leaderboard lists up to 50 ranked pilots on that server. Ranked results use K = 32.
 
-![Orbit coin reward and pilot suit collection](coins.png)
+The shop has six pilot looks, six reactions with sound and particles, and four arena themes. Three reactions are free, Fire costs 15 zecOrbit, and Warp, Royal and Gold Rush come with the testnet pass. New block reports unlock two themes at one and three checks. Tap the smile button next to the pilot to send a short reaction, limited to one per 3.5 seconds. Opponents can mute reactions. No free-form messages are sent.
 
-### Optional coaching
+## 3. Zcash integration
 
-After a match, choose **AI coach**. The free local evaluator compares 91 possible allocations per round to the actual opponent fleet. It shows the largest possible improvement in score margin in hindsight. The separate [testnet service](COACH.md) can request personalized advice from Overpay after a test payment. No advantage is sold during play. The payment and model adapters have been tested with fixtures. A real testnet receipt and a live paid model response are still unverified.
-
-### Map and portable replay
-
-- **Map generation.** A read-only request to [Blockchair](https://api.blockchair.com/zcash/blocks?limit=1) retrieves Zcash mainnet data. The block hash, height and three eight-byte slices of its Equihash solution determine the three layouts. The game displays the height and lets a player check the inputs against a separate lookup by height. Requests are cached for 30 seconds. An explicitly labelled saved block keeps play possible if the service fails.
-- **Portable replay.** The OD1 encoding is designed for a single [Zcash UTF-8 memo](https://zips.z.cash/zip-0302). Export, paste, decode and verification work locally. Replay export never sends transactions or accesses a wallet. Wallet delivery has not been tested.
-- **Off-chain rules.** Node.js arbitrates orders and the clients check SHA-256 commitments, prices and scores using Web Crypto. Zcash supplies public data. It does not record or enforce moves. This is a verifiable map and replay game, separate from the suggested on-chain rock-paper-scissors starter.
-- **Privacy.** Until both commitments exist, a human player's plan and random salt remain in their tab's session storage. The server sees the submitted hash, then receives each reveal. The opponent receives the two orders after both validate. A replay discloses all orders and salts, never invite tokens. Anyone receiving the text can read them. Share it deliberately.
-
-See [PROTOCOL.md](PROTOCOL.md) for reproducible calculations, the byte layout and verification limits.
+1. **Maps.** A [Blockchair](https://blockchair.com/zcash) block hash and a 24-byte prefix of the Equihash solution determine classic star values and the expedition layout. A saved Zcash block keeps the game playable offline and is labelled Archive. No network rewards use the fallback. The server chooses the block, so this is reproducible game input with no guarantee of unbiased randomness.
+2. **Public checks.** The browser computes a transaction Merkle root with Web Crypto. Node recomputes it and compares it with the explorer's published value. [Reports](http://127.0.0.1:3031/reports) contain heights, hashes, transaction counts, actual and expected roots, match status and timestamps. Both data sets come from one explorer. This checks data consistency and does not implement consensus validation or mining.
+3. **Wallet infrastructure.** On request the server calls [GetLatestBlock](https://github.com/zcash/lightwallet-protocol/blob/main/walletrpc/service.proto) at three [regional zec.rocks endpoints](https://github.com/zecrocks/zecping). [Observations](http://127.0.0.1:3031/observations) show height, delay behind the highest responding endpoint and latency. This can highlight a slow or lagging region of one provider. It cannot establish the canonical tip. Results are cached for two minutes, with up to 120 samples in process memory. Reports stay on the game server and are available to download.
+4. **Classic replay.** Both players commit before revealing. The server and clients verify the reveals. Exporting an OD1 memo packs the block inputs, salts, all six orders and commitments, and score into 500 ASCII bytes. Import it locally to verify the calculations. Copying a memo does not send it on chain. Sharing reveals both strategies. The replay proves internal consistency only. It is unsigned and can be fabricated by someone who controls both sides.
+5. **Overpay.** An optional shielded Zcash **testnet** payment of 0.00050000 TAZ unlocks one solo expedition pass. The merchant pays for one [Overpay inference order](https://overpay.com/docs/services/inference) from separate credits with a $0.05 maximum authorization. The model prioritizes one planet per sector. A local algorithm allocates the legal fleet from visible information. It can run the remaining sectors automatically or pause. See [setup and evidence limits](COACH.md).
 
 ## 4. Installation
 
-Use Node.js 22 or newer, npm for the convenience scripts and a modern browser with Web Crypto. Tested on Windows with Node.js 26 and Chrome. The free game has no package installation, build step or credentials. The optional paid coach runs separately. Clone or extract the project and open a terminal in the directory containing this file.
-
-## 5. Running the Project
+Use Node.js 22 or newer and a modern browser. No package installation, wallet, external fonts or account is needed for the ordinary game. From this directory on Windows, open `Play.cmd` or use a terminal.
 
 ```sh
 npm start
 ```
 
-Open [http://127.0.0.1:3031](http://127.0.0.1:3031). Alternatively run `node server.js`. On Windows you can double-click `Play.cmd`. Stop the process with Ctrl+C. For a shared server use the optional HOST and PORT environment variables behind a trusted HTTPS reverse proxy preserving the Host header. Plain HTTP on a remote LAN address lacks the secure context required for Web Crypto.
+## 5. Running the project
+
+Open [Expedition](http://127.0.0.1:3031/), [Duels](http://127.0.0.1:3031/index.html) or [Shop](http://127.0.0.1:3031/shop.html). Switch English and Russian with the top-right language button. Use loopback or HTTPS for Web Crypto. For local two-player tests open a second browser profile on the same computer. Each pilot must earn an entry. Keep the host tab active and use the invitation link once. A loopback link cannot connect another device. A remote deployment would require a shared HTTPS origin.
+
+The optional [merchant instructions](COACH.md) use port 3032 and a separate ledger. Keep that service on loopback.
 
 ## 6. Testing
 
@@ -74,28 +83,25 @@ node verify.js example.txt --network
 npm run doctor
 ```
 
-The 26 automated tests run offline, including queue, rating, daily reward, sprint and credit checks. `npm run doctor` separately checks a recent Zcash block and Overpay's public model listing. It makes no purchases. The tests use offline fixtures. They exercise map parsing and fallback, allocation limits, scoring, invitation reuse, room expiry, commitment binding, reveal ordering, concurrent actions, tamper detection, bot privacy and HTTP boundaries. The recorded example prints three rounds and verifies six commitments for block 3692623, with a final score of 13 to 14. The optional network command additionally checks the hash and Equihash prefix against Blockchair. A provider error fails that check.
+The first two commands run offline. The suite covers rules, commitment order, forged or expired requests, queue and shop behavior, receipt recovery, simultaneous entries, rewards, privacy, and test doubles for the wallet and inference. The example verifies six orders for block 3692623 and yields 13 to 14. The last two commands contact public services. The doctor compares Merkle roots and checks the Overpay model listing without placing an order. Neither is proof of a paid sale.
 
-### Reproduce a match in under three minutes
+### A short review path
 
-1. Open the game. Select the block below the board and click **Check block online**. Expect a match if Blockchair is reachable. Close the panel.
-2. Open **Match proof**. The bot has committed first. Its move is hidden. Allocate 6, 5 and 1, then press **Lock in**. The two fleets and awarded stars appear. Check that tied planets earn zero.
-3. Use **Next round**, **Auto-fill** and **Lock in** twice. **Match proof** shows three rows, six checked commitments and totals. Click **Copy memo** and save the 500 characters.
-4. Open **Memo replay** in the export window. Paste the text and choose **Verify replay**. Expect the same totals. Change the final character and verify again. Expect a rejection. On a fresh game the same import is available in the footer.
-5. For a human opponent select **Vs Friend** and open the copied invitation in another browser profile on the same machine. Lock one fleet. Only the hash is visible to the other player. Reload the waiting tab, then lock the second fleet. Keep both tabs open to allow automatic reveals. The scores should mirror each other, and after three rounds both memos should be identical.
+1. Complete Flight school or check a fresh block. Select ×3 and enter a solo expedition. Open Thorn's rule, distribute your energy, deploy, and inspect the next event.
+2. In Duels, earn a new entry if needed. Play three rounds against Nova using Auto-fill and Lock in. Open Match proof and save the replay. Import the same text and try changing one character. The altered transcript fails verification.
+3. Try a second browser profile for ranked matchmaking or a private invitation. Send a reaction. Check a leaderboard entry after completing a ranked match.
+4. Check the public JSON feeds and Shop. The optional seller demo requires its own verified test transaction. Do not send funds to a screenshot or fixture.
 
-6. Select **Earn**. Verify one block, equip Solar and refresh. Expect zero coins left and the Solar suit to persist. Open **AI coach** on the completed match to see the best alternative. In offline archive mode block rewards are disabled.
+## 7. Limitations and privacy
 
-## 7. Project Limitations
-
-- The server is trusted to serve honest code, hold reveals, choose the reported block and coordinate rooms. Network endpoints see connection metadata. Blockchair sees the server's requests for public block data. No ad trackers or analytics are included. The server stores a hash of a random local profile token, balances, leaderboard stats, daily progress, unlocked suits and up to 4,096 recent public reports in a local JSON ledger. The profile token in browser storage grants access to these cosmetics. Clearing it loses that access. The ledger is designed for one server process and has no Sybil protection. Rooms expire after one hour and are purged on new room creation or server restart. Session storage persists through reloads. Language and sound preferences persist locally.
-- Invitations are single-use bearer links. The first browser to redeem a link claims the guest seat. Protect the URL. A lost tab, missing reveal or discarded salt can stall a match. Start a new one if necessary. No identity checks, forfeit enforcement or dispute service are provided.
-- The browser verifies consistency. The memo is unsigned. A fabricated transcript can be internally consistent. The external block check relies on a third-party provider. Reorganizations, rate limits and stale blocks are possible. No full-node consensus validation, miner-resistant random draw or zero-knowledge proof is claimed.
-- Energy, stars and Orbit coins have no monetary value. No wagers or payouts are supported. The separate coach accepts testnet TAZ only. Overpay inference uses actual merchant credits. See [configuration, privacy and limits](COACH.md).
+- Single-process prototype. Rooms, queues and orders live in memory for up to an hour. A restart loses in-progress matches and pending payment state. Balances and unlocked cosmetics persist in local ledger files excluded from Git. Clearing site storage loses the profile token. There is no account recovery, anti-bot system or real-money settlement.
+- The browser stores a random profile token locally and seat credentials plus pending moves in session storage. The local server sees a profile hash in the ledger, source network metadata and all validated moves. A ranked nickname, rating and results are visible to other players. Protect invitations and bearer tokens. The server is trusted for matchmaking, economy, availability and hidden solo orders.
+- Public chain and wallet service calls originate on the game server. Operators may observe its network address and requested data. The model receives game rules and rewards only. The merchant sees its own payment receipts. Use separate test wallets and keep the seller terminal private.
+- External services may return stale or unavailable data. Public observations help diagnose availability. There is no automatic reporting to network operators or contribution to block production.
 
 ## 8. Existing work, attribution and AI assistance
 
-This prototype was created during Build Weekend in a new project directory. No pre-event game code was imported. The participant chose Games & Entertainment. OpenAI Codex proposed the specific mechanic and generated substantial parts of the game, code, procedural art, protocol, tests, documentation and demo workflow. The demo uses automated Chrome interactions and synthetic English narration.
+This project started in a new project directory during Build Weekend. No pre-event game was imported. The participant proposed the world penalties, hidden information, progression, reactions, shop, AI automation and pricing direction. OpenAI Codex assisted with implementation, original procedural graphics, tests, documentation and automated browser interaction for the English demo. The recording uses synthetic narration.
 
 Project source and original graphics use the [MIT license](LICENSE). The included [qrcode-generator 2.0.4](https://www.npmjs.com/package/qrcode-generator) module by Kazuhiko Arase is distributed under its [MIT license](public/qr-LICENSE.txt). Bundled font subsets from Fontsource use SIL Open Font License 1.1 with their respective notices for [Press Start 2P](public/fonts/press-start-2p-LICENSE.txt), [Russo One](public/fonts/russo-one-LICENSE.txt) and [IBM Plex Mono](public/fonts/ibm-plex-mono-LICENSE.txt). Block data comes from [Blockchair](https://blockchair.com/zcash). Playwright, FFmpeg and Windows speech synthesis were used externally for testing and recording.
 

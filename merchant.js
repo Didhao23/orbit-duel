@@ -60,10 +60,10 @@ export async function startMerchant(env, onReady = () => {}) {
       console.log(provider.approve(line) ? 'Approved' : 'Ignored'),
     );
   }
-  const server = makeServer(
-    fetchBlock,
-    relay({ file: 'merchant-ledger.local' }),
-    coaching(env, provider, undefined, ready),
+  const paid = coaching(env, provider, undefined, ready),
+    free = coaching();
+  const server = makeServer(fetchBlock, relay({ file: 'merchant-ledger.local' }), (game, seat, args) =>
+    game.voyage ? paid(game, seat, args) : free(game, seat, args),
   );
   server.on('error', () => {
     console.error('Could not bind port 3032. Check if the seller service is already running.');

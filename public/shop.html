@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Orbit Duel · Shop</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/arena.css" />
+    <link rel="stylesheet" href="/expedition.css" />
+    <link rel="stylesheet" href="/signals.css" />
+    <link rel="stylesheet" href="/port.css" />
+  </head>
+  <body class="voy market">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <header>
+      <div class="nav">
+        <div class="brand"><img src="/logo.svg" alt="" />ORBIT<span>DUEL</span></div>
+        <nav class="modes">
+          <a id="sector" href="/"></a><a id="classic" href="/index.html"></a
+          ><a id="shopLink" class="on" href="/shop.html" aria-current="page"></a>
+        </nav>
+        <div class="tools">
+          <button id="coins">
+            <img src="/logo.svg" alt="" /><span id="balance">0</span><span id="earn"></span></button
+          ><button id="rules">?</button><button id="sound"></button><button id="lang"></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="portLead">
+        <div>
+          <h1 id="shopTitle"></h1>
+          <p id="shopInfo"></p>
+        </div>
+        <button id="earnMore" class="minor"></button>
+      </section>
+      <div class="shelves" role="group" id="shelves"></div>
+      <section id="stock"></section>
+      <p class="note" id="notes"></p>
+    </main>
+    <dialog>
+      <div class="heading">
+        <h2></h2>
+        <button id="close" aria-label="Close"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <canvas id="sparks" aria-hidden="true"></canvas>
+    <script type="module" src="/shop.js"></script>
+  </body>
+</html>

@@ -1,3 +1,4 @@
+import { suits } from './public/items.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { check, isHex } from './public/engine.js';
@@ -66,11 +67,10 @@ export function relay({ file, load = getDataset } = {}) {
       commit({ users: { ...db.users, [who]: entry }, reports });
     if (op === 'wallet') return view();
     if (op === 'skin') {
-      const price = { ice: 0, solar: 10, orchid: 20, aurora: 30 };
-      check(Object.hasOwn(price, skin));
+      check(Object.hasOwn(suits, skin));
       const user = current(),
         owned = user.skins.includes(skin);
-      const cost = owned ? 0 : price[skin];
+      const cost = owned ? 0 : suits[skin][2];
       check(user.coins >= cost);
       save({
         ...user,

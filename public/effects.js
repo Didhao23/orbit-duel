@@ -2,7 +2,7 @@
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const surface = document.querySelector('#sparks');
 const pen = surface.getContext('2d');
-const colors = ['#67f9d4', '#ffaa62', '#d9a4ff'];
+const colors = ['#67f9d4', '#ffaa62', '#d9a4ff', '#f6db6d'];
 let context,
   bus,
   enabled = localStorage.sound !== 'off';
@@ -59,7 +59,15 @@ export function sfx(kind, i = 1, count = 0) {
     case 'up':
     case 'down': {
       const f = base * 2 ** (count / 24);
-      tone(f * (kind === 'up' ? 0.72 : 1.25), f, 0.13, 0, 'triangle', 0.32, (i - 1) * 0.45);
+      tone(
+        f * (kind === 'up' ? 0.72 : 1.25),
+        f,
+        0.13,
+        0,
+        'triangle',
+        0.32,
+        Math.min(0.9, (i - 1) * 0.45),
+      );
       tone(f * 2, f * 2, 0.11, 0.042, 'sine', 0.09);
       break;
     }
@@ -82,7 +90,7 @@ export function sfx(kind, i = 1, count = 0) {
       tone(440, 880, 0.22, 0.065);
       break;
     case 'won':
-      tone(base, base * 2, 0.24, 0, 'triangle', 0.34, (i - 1) * 0.6);
+      tone(base, base * 2, 0.24, 0, 'triangle', 0.34, Math.min(1, Math.min(1, (i - 1) * 0.6)));
       tone(base * 2, base * 2, 0.23, 0.09, 'sine', 0.12);
       break;
     case 'lost':
@@ -150,7 +158,7 @@ function draw(now) {
   pen.globalAlpha = 1;
   frame = particles.length ? requestAnimationFrame(draw) : 0;
 }
-function emit(x, y, color, n, target = null, big = false) {
+export function emit(x, y, color, n, target = null, big = false) {
   if (reduced.matches || document.hidden) return;
   const when = performance.now();
   for (let i = 0; i < n; i++) {
@@ -171,7 +179,7 @@ function emit(x, y, color, n, target = null, big = false) {
   }
   if (!frame) frame = requestAnimationFrame(draw);
 }
-const center = (el) => {
+export const center = (el) => {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 };
@@ -202,7 +210,7 @@ export function clearBattle() {
     .querySelectorAll('.resolving,.impact')
     .forEach((el) => el.classList.remove('resolving', 'impact'));
 }
-export function battle(game, cards) {
+export function battle(game, cards, outcomes = null, finished = null) {
   clearBattle();
   const stamp = epoch,
     r = game.rounds.length - 1,
@@ -219,8 +227,8 @@ export function battle(game, cards) {
     after(100 + i * 220, () => {
       card.classList.remove('resolving');
       card.classList.add('impact');
-      const a = game.rounds[r][s].move[i],
-        b = game.rounds[r][1 - s].move[i];
+      const a = outcomes ? Number(outcomes[i].winner === 0) : game.rounds[r][s].move[i],
+        b = outcomes ? Number(outcomes[i].winner === 1) : game.rounds[r][1 - s].move[i];
       const point = center(card.querySelector('.scene'));
       const color = a === b ? '#e4dbff' : a > b ? '#69efff' : '#ff87b0';
       emit(point.x, point.y, color, 25);
@@ -232,7 +240,7 @@ export function battle(game, cards) {
       sfx(a === b ? 'draw' : a > b ? 'won' : 'lost', i);
     });
   });
-  if (r === 2)
+  if (finished ?? r === 2)
     after(1010, () => {
       const margin = game.score[s] - game.score[1 - s];
       sfx(margin > 0 ? 'win' : margin < 0 ? 'loss' : 'found');

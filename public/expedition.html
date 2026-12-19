@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Orbit Duel · Expedition</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/arena.css" />
+    <link rel="stylesheet" href="/expedition.css" />
+    <link rel="stylesheet" href="/signals.css" />
+    <link rel="stylesheet" href="/port.css" />
+  </head>
+  <body class="voy">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <header>
+      <div class="nav">
+        <div class="brand"><img src="/logo.svg" alt="" />ORBIT<span>DUEL</span></div>
+        <nav class="modes">
+          <button id="sector" class="on"></button><a id="classic" href="/index.html"></a
+          ><a id="shopLink" href="/shop.html"></a>
+        </nav>
+        <div class="tools">
+          <button id="coins">
+            <img src="/logo.svg" alt="" /><span id="balance">0</span><span id="earn"></span></button
+          ><button id="rules">?</button><button id="sound"></button><button id="lang"></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="scoreboard">
+        <div class="pilot">
+          <canvas class="avatar"></canvas>
+          <div><b id="me"></b><small class="status" id="buff"></small></div>
+          <strong id="myScore">0</strong>
+        </div>
+        <button id="timeline"><span id="round"></span><span id="track"></span></button>
+        <div class="pilot enemy">
+          <canvas class="avatar"></canvas>
+          <div><b>NOVA</b><small class="status" id="enemybuff"></small></div>
+          <strong id="theirScore">0</strong>
+        </div>
+      </div>
+      <section id="event">
+        <div id="emblem"></div>
+        <div>
+          <b id="eventName"></b>
+          <div id="condition"></div>
+        </div>
+        <button id="pace"></button>
+      </section>
+      <section id="worlds"></section>
+      <section id="panel">
+        <div id="reserve">
+          <div><span id="energy"></span><b id="fuel"></b></div>
+          <div id="cells"></div>
+        </div>
+        <div id="result" hidden></div>
+        <div id="commands">
+          <button class="minor" id="suggest"></button><button class="minor" id="reset"></button>
+        </div>
+        <button class="cta" id="launch" disabled>…</button>
+      </section>
+      <div id="hint" role="status"></div>
+      <nav id="hangar">
+        <button id="chain"></button><button id="radar"></button><button id="history"></button
+        ><button id="decor"></button><button id="newGame"></button>
+      </nav>
+    </main>
+    <dialog>
+      <div class="heading">
+        <h2></h2>
+        <button id="close" aria-label="Close"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <canvas id="sparks" aria-hidden="true"></canvas>
+    <script type="module" src="/expedition.js"></script>
+  </body>
+</html>

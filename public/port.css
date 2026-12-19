@@ -1,0 +1,653 @@
+.entering main > :not(.dock):not(#entry) {
+  display: none !important;
+}
+#entry,
+.market main {
+  max-width: 1010px;
+  margin: clamp(22px, 4vh, 54px) auto;
+}
+#entry {
+  padding: 0 0 10px;
+}
+.portLead,
+.portLead b,
+#joinRow,
+#freeRow,
+.fees,
+.shelves {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.portLead,
+#joinRow {
+  justify-content: space-between;
+}
+.portLead {
+  margin-bottom: 24px;
+}
+.portLead h1 {
+  font: clamp(20px, 2.5vw, 31px)/1.4 Arcade;
+  letter-spacing: -1px;
+  text-shadow: 0 4px #393f68;
+  margin: 0;
+}
+.portLead p,
+.note,
+#joinRow p {
+  font: 14px/1.55 Mono;
+  color: var(--dim);
+  margin: 10px 0 0;
+}
+.portLead b,
+#earnMore {
+  color: var(--gold);
+  padding: 12px 15px;
+  background: #2a2332;
+  border: 1px solid #695341;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.portLead img {
+  width: 28px;
+}
+.ticketRow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 15px;
+}
+.ticket {
+  position: relative;
+  overflow: hidden;
+  gap: 9px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #252d54, #12152b);
+  border: 2px solid #505c87;
+  border-radius: 15px;
+  box-shadow: 0 6px #080a17;
+  transition:
+    transform 0.2s,
+    border-color 0.2s;
+  color: #eef0ff;
+  padding-bottom: 17px;
+}
+.ticket:hover:enabled {
+  transform: translateY(-4px);
+}
+.ticket:disabled {
+  cursor: not-allowed;
+  background: #14172e;
+  border-color: #363a57;
+}
+.ticket:disabled .scene {
+  opacity: 0.64;
+}
+.ticket .scene {
+  pointer-events: none;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+.ticket:nth-child(4) .scene {
+  filter: hue-rotate(38deg);
+}
+.ticket:nth-child(5) .scene {
+  filter: hue-rotate(316deg);
+}
+.ticket.selected {
+  border-color: var(--gold);
+  box-shadow:
+    0 5px #855630,
+    0 0 22px #ffcc3422;
+}
+.ticket b {
+  font: 24px Arcade;
+  color: #fff;
+  margin: 4px 0;
+  text-shadow: 0 2px #313d6a;
+}
+.ticket > span:not(.ticketState) {
+  font: 14px Mono;
+  color: #d1d9f6;
+}
+.ticket strong {
+  font: 14px Russo;
+  color: #6bf5cf;
+  white-space: nowrap;
+}
+.ticket:disabled strong {
+  color: #a4c3c9;
+}
+.ticket:disabled b {
+  color: #c8cdea;
+}
+.ticketState:not(:empty) {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  color: #e4e8ff;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  background: #0c122add;
+  border: 1px solid #5c638d;
+  border-radius: 7px;
+  font: 15px Russo;
+}
+.ticketState i,
+.ticketState svg {
+  width: 16px;
+  height: 16px;
+}
+.selected .ticketState {
+  background: var(--gold);
+  color: #19122c;
+  border-color: var(--gold);
+}
+#joinRow {
+  margin-top: 24px;
+  min-height: 84px;
+  padding: 16px 19px;
+  background: #11152be8;
+  border: 1px solid #3a4166;
+  border-radius: 14px;
+}
+#joinRow p {
+  margin: 0;
+  color: #d6daf5;
+  max-width: 60rem;
+}
+#joinRow .cta {
+  font: 17px Russo;
+  min-width: 222px;
+  min-height: 48px;
+  white-space: nowrap;
+}
+#entry h3 {
+  color: #e7e8ff;
+  font: 17px Russo;
+  margin: 24px 0 12px;
+}
+#freeRow button,
+.fees button,
+.shelves button {
+  border-radius: 10px;
+  background: #171e3a;
+  color: #f1f2ff;
+  border: 1px solid #444d72;
+  min-height: 48px;
+  flex: 1;
+  padding: 0 10px;
+  font: 15px Russo;
+}
+#freeRow button {
+  min-height: 62px;
+  gap: 11px;
+}
+#freeRow button i,
+#freeRow button b {
+  color: var(--gold);
+}
+#freeRow #merkle i {
+  color: #5ceacb;
+}
+#freeRow #monitor i {
+  color: #ca97ff;
+}
+#freeRow .primary {
+  border-color: #ffcb63;
+  background: linear-gradient(125deg, #54402b, #272038);
+}
+.note {
+  text-align: center;
+  font-size: 13px;
+  margin-top: 18px;
+  text-wrap: balance;
+}
+.fees {
+  gap: 5px;
+}
+.fees button {
+  padding: 0 6px;
+  gap: 4px;
+}
+.fees button svg,
+.fees button i {
+  width: 14px;
+  height: 14px;
+}
+.fees .chosen,
+.shelves .selected {
+  border-color: #f8d760;
+  color: var(--gold);
+  background: #39313a;
+}
+.fees button:disabled {
+  opacity: 0.5;
+}
+.drill > div,
+.drill button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  align-items: center;
+  gap: 5px;
+  padding: 12px;
+  text-align: center;
+}
+.drill button {
+  font: 18px Russo;
+  color: var(--ice);
+  background: #222b4c;
+  margin: 7px 0;
+  border-radius: 10px;
+  border: 1px solid #4a567f;
+}
+.drill button.correct {
+  background: #16483e;
+  color: #96ffd4;
+  border-color: #6fffd1;
+}
+.drill button.wrong {
+  background: #572d4a;
+  color: #ffaac0;
+}
+.drill small {
+  font: 14px Mono;
+  color: var(--gold);
+}
+#quizResult {
+  color: var(--gold);
+}
+#content table {
+  width: 100%;
+}
+#content code {
+  word-break: break-all;
+}
+#content .drill small {
+  color: var(--gold);
+}
+.voy #earn,
+#earn {
+  font: 13px Mono;
+}
+#shopLink {
+  color: var(--gold);
+  font-size: 14px;
+  text-decoration: none;
+}
+.voy .modes a {
+  height: 35px;
+  white-space: nowrap;
+}
+.voy .modes a.on {
+  color: white;
+}
+.market main {
+  width: min(96%, 1010px);
+}
+.market #stock {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.market .shelves {
+  margin: 13px 0 22px;
+}
+.goods {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: #13182ee8;
+  border: 1px solid #3e496c;
+  border-radius: 14px;
+  box-shadow: 0 5px #08091b;
+}
+.goods.selected {
+  border-color: #77ffdd;
+}
+.goods .minor {
+  padding: 0 12px;
+  font: 14px Russo;
+  color: var(--gold);
+  min-width: 60%;
+}
+.goods .minor:disabled {
+  color: #b1b8d5;
+}
+.goods.selected .minor {
+  color: #70f4be;
+}
+.goods .preview {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: 105px;
+  background: radial-gradient(ellipse at center, #313d68 0, #161c38 64%, #111429 100%);
+  border-radius: 9px;
+}
+.goods .avatar {
+  width: 90px;
+  height: 90px;
+}
+.goods .tryMood svg {
+  width: 60px;
+  height: 60px;
+}
+.goods .scene {
+  max-height: 152px;
+  width: 100%;
+  object-fit: cover;
+  cursor: default;
+  border-radius: 8px;
+}
+.goods:nth-child(4) .scene {
+  filter: hue-rotate(35deg);
+}
+[data-skin='comet'] {
+  filter: hue-rotate(158deg) saturate(2);
+  box-shadow:
+    0 0 0 2px #aee8ff,
+    0 0 24px #71ccff inset;
+}
+[data-skin='void'] {
+  filter: hue-rotate(84deg) contrast(1.5);
+  box-shadow:
+    0 0 15px #ffffff70,
+    0 -9px 20px #89d9fe inset;
+  border-radius: 50%;
+  border-style: dashed;
+}
+body[data-theme='ember'] #sky {
+  filter: hue-rotate(117deg) saturate(2);
+}
+body[data-theme='aurora'] #sky {
+  filter: hue-rotate(-65deg) brightness(1.3);
+}
+body[data-theme='crown'] #sky {
+  filter: hue-rotate(163deg) brightness(1.45);
+}
+@media (max-width: 1120px) {
+  .nav #earn {
+    display: none;
+  }
+  #entry {
+    margin-top: 23px;
+  }
+}
+@media (max-width: 960px) {
+  .ticketRow {
+    gap: 8px;
+  }
+  .ticket b {
+    font-size: 18px;
+  }
+  #freeRow button {
+    font-size: 13px;
+  }
+  #freeRow {
+    gap: 8px;
+  }
+  .voy .nav {
+    justify-content: space-between;
+  }
+  .voy .modes a {
+    padding: 0 10px;
+  }
+  .dock {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .dock:after,
+  .dock:before {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .voy .modes a,
+  .voy .modes button {
+    flex: 1;
+    justify-content: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .voy .modes i,
+  .voy .modes svg {
+    width: 15px;
+    height: 15px;
+  }
+  .voy .modes #shopLink {
+    font-size: 12px;
+  }
+  .portLead h1 {
+    font-size: 16px;
+  }
+  .portLead p,
+  .note,
+  #joinRow p {
+    font-size: 12px;
+  }
+  .portLead {
+    margin-bottom: 16px;
+    gap: 5px;
+  }
+  .portLead b {
+    font-size: 12px;
+    gap: 5px;
+    padding: 7px 8px;
+  }
+  .portLead img {
+    width: 18px;
+  }
+  .ticket {
+    padding-bottom: 10px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+  .ticket b {
+    font-size: 15px;
+  }
+  .ticket > span:not(.ticketState),
+  .ticket strong {
+    font-size: 11px;
+  }
+  .ticketState:not(:empty) {
+    top: 5px;
+    right: 5px;
+    padding: 3px;
+  }
+  .ticketState i,
+  .ticketState svg {
+    width: 11px;
+    height: 11px;
+  }
+  #joinRow {
+    flex-direction: column;
+    padding: 11px 14px 14px;
+    gap: 10px;
+    margin-top: 15px;
+    min-height: auto;
+  }
+  #joinRow .cta {
+    width: 100%;
+    font-size: 15px;
+    min-height: 38px;
+  }
+  #entry h3 {
+    font-size: 15px;
+    margin-top: 16px;
+  }
+  #freeRow button {
+    font-size: 12px;
+    gap: 6px;
+    padding: 4px 6px;
+    min-height: 50px;
+  }
+  #freeRow i {
+    display: none;
+  }
+  #stock .goods {
+    padding: 8px;
+  }
+  .goods .minor {
+    min-width: 0;
+    font-size: 12px;
+  }
+  .goods b {
+    font-size: 14px;
+  }
+  .shelves {
+    gap: 6px;
+  }
+  .shelves button {
+    font-size: 13px;
+    min-height: 38px;
+  }
+  #earnMore {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .market #stock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .dock {
+    gap: 12px;
+  }
+  .dock button {
+    font-size: 11px;
+  }
+  .dock strong {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .ticketRow {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .ticket {
+    grid-column: span 2;
+  }
+  .ticket:nth-child(n + 4) {
+    grid-column: span 3;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 2px;
+    min-height: 99px;
+    padding: 5px 4px;
+  }
+  .ticket:nth-child(n + 4) canvas {
+    grid-row: 1/4;
+    border-radius: 6px;
+  }
+  .ticket:nth-child(n + 4) .ticketState {
+    left: 4px;
+    right: auto;
+    top: 5px;
+  }
+  .ticket:nth-child(n + 4) strong {
+    font-size: 10px;
+  }
+  .ticket:nth-child(n + 4) > span:not(.ticketState) {
+    font-size: 10px;
+  }
+  .ticket b {
+    font-size: 16px;
+  }
+  .ticket .scene {
+    max-height: 106px;
+    object-fit: cover;
+  }
+  #freeRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #freeRow button:last-child {
+    grid-column: 1/-1;
+    min-height: 35px;
+  }
+  .voy .modes a,
+  .voy .modes button,
+  .voy .modes #shopLink {
+    font-size: 11px;
+  }
+  .voy .modes i {
+    display: none;
+  }
+  .portLead b img,
+  .market #earnMore i {
+    display: none;
+  }
+  .market #earnMore {
+    flex-shrink: 0;
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+  .market .portLead {
+    gap: 8px;
+  }
+  .market .portLead p {
+    text-wrap: balance;
+  }
+  #entry h3 {
+    font-size: 14px;
+  }
+  .fees button {
+    font-size: 12px;
+    min-height: 38px;
+    padding: 3px;
+  }
+  .fees button i {
+    display: none;
+  }
+  #entry {
+    margin-top: 14px;
+  }
+  .dock,
+  .dock button {
+    gap: 6px;
+  }
+  .dock #shopLink,
+  .dock #explore,
+  .dock button {
+    font-size: 11px !important;
+  }
+  .dock {
+    margin-bottom: 12px;
+    gap: 7px 12px !important;
+  }
+  .portLead p {
+    font-size: 11px;
+  }
+  .note {
+    margin-top: 12px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .ticket b {
+    font-size: 14px;
+  }
+  .ticket:nth-child(n + 4) {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  .ticket:nth-child(n + 4) strong {
+    font-size: 9px;
+  }
+  .portLead h1 {
+    font-size: 14px;
+  }
+  .portLead b {
+    font-size: 10px;
+  }
+  .market .minor {
+    white-space: normal;
+  }
+}

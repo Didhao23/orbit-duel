@@ -161,7 +161,7 @@ async function copy(text, button) {
   }
 }
 $('#copyLink').onclick = (e) =>
-  copy(location.origin + '/#' + g.id + '.' + access.invite, e.currentTarget);
+  copy(location.origin + '/index.html#' + g.id + '.' + access.invite, e.currentTarget);
 
 async function post(path, body) {
   const res = await fetch('/' + path, {
@@ -173,7 +173,13 @@ async function post(path, body) {
   if (!res.ok) throw Error('Request failed');
   return res.json();
 }
+import { port } from './port.js';
 const feature = extras({ modal, lang, get: () => ({ g, access }), post, copy });
+const dock = port({ post, profile: feature.profile, modal });
+$('#shopLink').textContent = lang === 'ru' ? 'Магазин' : 'Shop';
+import { reactions } from './signals.js';
+reactions({ profile: feature.profile, lang, post, get: () => ({ g, access }) });
+$('#explore').textContent = lang === 'ru' ? 'Экспедиция' : 'Expedition';
 const competition = arena({
   profile: feature.profile,
   modal,
@@ -188,7 +194,7 @@ const competition = arena({
       pending: null,
       pins: [null, null],
     });
-    history.replaceState(null, '', '/');
+    history.replaceState(null, '', '/index.html');
     location.reload();
   },
   action: async (op) => {
@@ -263,6 +269,10 @@ function render() {
     t(revealed ? (final ? 'again' : 'next') : g.commits[s] ? 'sealed' : 'lock');
   label('#block', t(g.source === 'api' ? 'block' : 'archive') + ' #' + number(g.block.height));
   feature.render(final);
+  if (g.entry) {
+    $('#balance').textContent = g.entry.coins;
+    $('#coins').title = 'zecOrbit · ×' + g.entry.fee;
+  }
   competition.render(g);
   $('#memo span').textContent = t(final ? 'copy' : 'memo');
   controls();
@@ -367,9 +377,20 @@ $('#lock').onclick = async () => {
   render();
   schedule();
 };
-function startNew(bot) {
-  history.replaceState(null, '', '/');
+async function startNew(bot) {
+  if (g && !g.bot && !g.joined && !g.ranking) {
+    try {
+      await request('withdraw');
+    } catch {
+      if (!stop) {
+        await turn();
+        return;
+      }
+    }
+  }
+  history.replaceState(null, '', '/index.html');
   sessionStorage.removeItem('orbit');
+  dock.clear();
   sessionStorage.mode = bot ? 'bot' : 'friend';
   location.reload();
 }
@@ -377,9 +398,15 @@ function switchMode(bot) {
   if (competition.isLive()) return $('#resign').click();
   if (g?.ranking?.closed) return startNew(bot);
   if (g && g.bot === bot && !stop && !result() && !g.rounds.length && !pending) return;
-  if (!g || g.rounds.length === 3 || (g.bot && !move.some(Boolean) && !g.rounds.length))
-    return startNew(bot);
-  modal(t('leave'), btn('confirm', 'new'));
+  if (!g || g.rounds.length === 3) return startNew(bot);
+  modal(
+    t('leave'),
+    (g.joined
+      ? '<p>' +
+        (lang === 'ru' ? 'Взнос за незаконченный матч не вернётся.' : 'Leaving loses your entry fee.') +
+        '</p>'
+      : '') + btn('confirm', 'new'),
+  );
   $('#confirm').onclick = () => startNew(bot);
 }
 $('#solo').onclick = () => switchMode(true);
@@ -541,7 +568,7 @@ $('#proof').onclick = () => {
   if (g) showGame(g);
 };
 $('#memo').onclick = () => (g?.rounds.length === 3 ? share(g) : importMemo());
-async function boot() {
+async function boot(fee) {
   controls();
   label('#message', t('loading'));
   if (!crypto.subtle) {
@@ -550,12 +577,29 @@ async function boot() {
   }
   try {
     const invite = location.hash.slice(1);
-    if (/^[0-9a-f]{32}\.[0-9a-f]{48}$/.test(invite)) {
+    const recovered = !fee && (await dock.recover());
+    if (recovered) {
+      access = recovered;
+      save();
+      dock.clear();
+      history.replaceState(null, '', '/index.html');
+    } else if (/^[0-9a-f]{32}\.[0-9a-f]{48}$/.test(invite)) {
+      if (!fee) return dock.show('guest', boot);
       const [id, key] = invite.split('.');
       access = { id, key: random(24) };
-      await post('play', { id, key: access.key, invite: key, profile: feature.profile, action: 'join' });
-      history.replaceState(null, '', '/');
+      await post('play', {
+        id,
+        key: access.key,
+        invite: key,
+        profile: feature.profile,
+        action: 'join',
+        fee,
+        ticket: dock.reserve(),
+      });
+      history.replaceState(null, '', '/index.html');
+      dock.exit();
       save();
+      dock.clear();
     } else if (sessionStorage.orbit) {
       ({ access, shown, move, pending, pins } = JSON.parse(sessionStorage.orbit));
     }
@@ -563,11 +607,22 @@ async function boot() {
       await turn();
       return;
     }
+    if (!fee) {
+      const friend = sessionStorage.mode === 'friend';
+      $('#solo').classList.toggle('on', !friend);
+      $('#friend').classList.toggle('on', friend);
+      return dock.show(friend ? 'friend' : 'bot', boot);
+    }
     const data = await post('create', {
+      fee,
+      ticket: dock.reserve(),
       bot: sessionStorage.mode !== 'friend',
       profile: feature.profile,
     });
+    dock.exit();
     access = { id: data.state.id, key: data.key, invite: data.invite };
+    save();
+    dock.clear();
     await accept(data.state);
     schedule();
   } catch {

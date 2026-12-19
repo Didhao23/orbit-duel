@@ -109,13 +109,15 @@ export async function checkCredits(token, transport = fetch) {
 
 export function inference(token, transport = fetch) {
   return async function run(order) {
-    const prompt =
-      'You coach Orbit Duel. Write in ' +
-      (order.lang === 'ru' ? 'Russian' : 'English') +
-      '. Give three short sentences under 85 words, plain text. Explain the largest missed opportunity, one tradeoff and one next-match habit. ' +
-      'Each round splits 12 energy across Terra, Ignis, Vesper in this order. Larger allocation wins that planet’s stars, ties earn zero. ' +
-      'Use only supplied calculations. Scores are [player,rival]. Gain is improvement in score margin. Alternatives assume unchanged rival moves, never promise a win. ' +
-      JSON.stringify(order.rows);
+    const prompt = order.voyage
+      ? 'Plan an automatic seven-round space strategy game. Pick one priority planet for each round in chronological order. Each round has four planets indexed from 1 to 4, with [name, rule, star reward]. Higher fleet wins unless noted, ties score zero. Prefer valuable worlds and energy bonuses, avoid penalties and account for the event. Your priority steers a local fleet optimizer. Return exactly seven digits 1 to 4, no spaces or explanation. ' +
+        JSON.stringify(order.rows)
+      : 'You coach Orbit Duel. Write in ' +
+        (order.lang === 'ru' ? 'Russian' : 'English') +
+        '. Give three short sentences under 85 words, plain text. Explain the largest missed opportunity, one tradeoff and one next-match habit. ' +
+        'Each round splits 12 energy across Terra, Ignis, Vesper in this order. Larger allocation wins that planet’s stars, ties earn zero. ' +
+        'Use only supplied calculations. Scores are [player,rival]. Gain is improvement in score margin. Alternatives assume unchanged rival moves, never promise a win. ' +
+        JSON.stringify(order.rows);
     const body = {
       listing_id: LISTING,
       pay: 'merchant_credits',
@@ -175,7 +177,7 @@ export function coaching(
     used = new Set();
   const pending = new WeakMap();
   async function processOrder(game, seat, op, lang) {
-    const rows = await review(game, seat);
+    const rows = game.voyage ? game.brief : await review(game, seat);
     const pair = orders.get(game) ?? [];
     orders.set(game, pair);
     let order = pair[seat];
@@ -185,7 +187,7 @@ export function coaching(
         check(game.expires > Date.now() + 15 * 60000);
         if (preflight) await preflight();
         const invoice = await provider.issue();
-        order = pair[seat] = { ...invoice, id: randomUUID(), lang, rows };
+        order = pair[seat] = { ...invoice, id: randomUUID(), lang, rows, voyage: !!game.voyage };
       }
       if (op === 'check') {
         check(order);
@@ -197,12 +199,22 @@ export function coaching(
             order.paid = true;
           }
         }
-        if (order.paid && !order.text) order.text = await ask(order);
+        if (order.paid && !order.text) {
+          try {
+            order.text = await ask(order);
+            order.retry = false;
+          } catch (err) {
+            if (!game.voyage) throw err;
+            order.retry = true;
+          }
+        }
       }
     }
     const state = order?.text ? 'done' : order?.paid ? 'processing' : order ? 'waiting' : 'preview';
     return {
       rows,
+      paid: !!order?.paid,
+      retry: !!order?.retry,
       enabled,
       amount,
       state,

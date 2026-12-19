@@ -1,3 +1,4 @@
+import { funded } from '../support/pilot.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -196,7 +197,9 @@ test('manual wallet accepts only testnet, requires exact approved memo and rejec
 
 test('HTTP services require a seat, restrict coach to finished games and isolate the ledger', async (t) => {
   const { makeServer } = await import('../server.js');
-  const server = makeServer(async () => example.block, relay({ load })).listen(0, '127.0.0.1');
+  const service = relay({ load }),
+    entry = funded(service);
+  const server = makeServer(async () => example.block, service).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => server.close());
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -206,8 +209,8 @@ test('HTTP services require a seat, restrict coach to finished games and isolate
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
     });
-  const { state, key } = await (await post('/create', { bot: true })).json();
-  const req = { id: state.id, key, profile: random(24) };
+  const { state, key } = await (await post('/create', { bot: true, ...entry })).json();
+  const req = { id: state.id, key, profile: entry.profile };
   for (const path of ['/relay', '/coach']) {
     for (const invalid of [null, undefined, random(24)])
       assert.equal((await post(path, { ...req, key: invalid, op: 'wallet' })).status, 400);

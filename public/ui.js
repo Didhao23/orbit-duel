@@ -120,12 +120,12 @@ const phrases = {
     'Закрепите ход. Сначала оба игрока отправляют хеш хода со случайной солью. Затем ходы открываются автоматически. На каждой планете выигрывает больший вклад. При равенстве никто не получает звёзд.',
   ],
   rules3: [
-    'Most stars after three rounds wins. Open the Zcash block to check the map or save a 500-byte memo to replay the duel. No bets. A separate optional coach accepts testnet payments.',
-    'Побеждает тот, кто соберёт больше звёзд за три раунда. Проверьте карту по блоку Zcash или сохраните повтор в memo на 500 байт. Без ставок. Для ИИ-тренера доступна отдельная тестовая оплата.',
+    'Most stars after three rounds wins. Open the Zcash block to check the map or save a 500-byte memo to replay the duel. Earn zecOrbit through activities and victories. Recon and the AI pilot are exclusive to solo expeditions.',
+    'Побеждает тот, кто соберёт больше звёзд за три раунда. Проверьте карту по блоку Zcash или сохраните повтор в memo на 500 байт. Зарабатывайте zecOrbit в активностях и за победы. Разведка и ИИ-пилот доступны в экспедиции.',
   ],
   helpFriend: [
-    'To play a friend, open the invite in a second browser on this computer. Remote play requires a shared HTTPS server. The first browser to use the invite claims the second seat.',
-    'Для дуэли откройте ссылку в другом браузере на этом компьютере. Для игры по сети нужен общий HTTPS-сервер. Ссылка одноразовая. Второе место получит тот, кто первым её открыл.',
+    'To play a friend, open the invite in a second browser on this computer. Remote play requires a shared HTTPS server. Keep the host tab open. The first guest to pay the game entry claims the second seat.',
+    'Для дуэли откройте ссылку в другом браузере на этом компьютере. Для игры по сети нужен общий HTTPS-сервер. Оставь вкладку открытой. Второе место получит первый соперник, внёсший zecOrbit.',
   ],
   new: ['New match', 'Новый матч'],
   leave: ['Leave the current match?', 'Покинуть текущий матч?'],

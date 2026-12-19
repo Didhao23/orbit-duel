@@ -1,3 +1,4 @@
+import { ticketButtons } from './port.js';
 import { lang, icon } from './ui.js';
 import { NAMES } from './engine.js';
 import { sfx } from './effects.js';
@@ -17,7 +18,8 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
     clockEnd = 0,
     summary;
   const dialog = $('dialog');
-  const api = (op) => post('league', { profile, op });
+  let fee = 3;
+  const api = (op) => post('league', { profile, op, fee });
   $('#sprint span').textContent = tr('Star sprint', 'Спринт');
   $('#ranked span').textContent = heading;
   $('#ladder span').textContent = tr('Leaderboard', 'Лидеры');
@@ -88,7 +90,7 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
               (x.count === x.goal ? '✓ ' : '') +
               '+' +
               x.reward +
-              ' <img src="/logo.svg" alt="Orbit"></span></div><div><progress value="' +
+              ' <img src="/logo.svg" alt="zecOrbit"></span></div><div><progress value="' +
               x.count +
               '" max="' +
               x.goal +
@@ -102,8 +104,8 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
         html +=
           '<p class="sub">' +
           tr(
-            'Orbit coins are awarded automatically. Use them to unlock pilot suits. The target planet rotates daily.',
-            'Монеты Orbit начисляются автоматически. На них можно открыть облики пилота. Целевая планета меняется каждый день.',
+            'zecOrbit are awarded automatically. Use them to unlock pilot suits. The target planet rotates daily.',
+            'zecOrbit начисляются автоматически. На них можно открыть облики пилота. Целевая планета меняется каждый день.',
           ) +
           '</p><button class="minor" id="shop">' +
           tr('Pilot suits', 'Облики пилота') +
@@ -181,9 +183,35 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
   $('#events').onclick = () => hub(true);
   $('#ladder').onclick = () => hub(false);
   const isLive = () => get()?.ranking && !get().ranking.closed;
-  function begin() {
-    if (!get() || searching) return;
+  async function begin() {
+    if (searching) return;
     if (isLive()) return $('#resign').click();
+    let data;
+    try {
+      data = await status();
+    } catch {
+      return modal(
+        heading,
+        '<p>' + tr('Connection failed. Try again.', 'Ошибка подключения. Попробуй ещё раз.') + '</p>',
+      );
+    }
+    fee = 3;
+    if (data.resume) {
+      modal(
+        heading,
+        '<p>' +
+          tr('Your entry has already been paid.', 'Вход уже оплачен.') +
+          '</p><button class="cta wide" id="resume">' +
+          tr('Resume duel', 'Вернуться в дуэль') +
+          '</button>',
+      );
+      $('#resume').onclick = async () => {
+        const seat = await api('cancel');
+        if (seat.matched) enter(seat);
+        else begin();
+      };
+      return;
+    }
     const info = tr(
       'You will play another person on this server. A match replaces the current board. Your pilot tag and result appear on the leaderboard.',
       'Соперником будет другой человек на этом сервере. Новый матч заменит текущую партию. Игровой псевдоним и результат появятся в таблице.',
@@ -198,10 +226,30 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
           '120 seconds per round. Resigning costs Elo. On localhost, use another browser profile for your opponent.',
           'На раунд даётся 120 секунд. Сдача снижает Elo. Для игры на этом ПК запустите второй профиль браузера.',
         ) +
+        '</p><p>' +
+        tr('Entry on match · balance ', 'При подборе спишется вход · баланс ') +
+        data.mine.coins +
+        ' zecOrbit</p>' +
+        ticketButtons(data.mine.coins, fee) +
+        '<p class="sub">' +
+        tr(
+          'Win pays twice your entry. A draw returns it.',
+          'Победа возвращает двойной вход, ничья — одинарный.',
+        ) +
         '</p><button class="cta wide" id="find">' +
         icon('swords') +
         tr('Find opponent', 'Найти соперника') +
         '</button>',
+    );
+    $('#find').disabled = data.mine.coins < 3;
+    if (data.mine.coins < 3)
+      $('#find').textContent = tr('Earn 3 zecOrbit first', 'Сначала заработай 3 zecOrbit');
+    document.querySelectorAll('[data-fee]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          fee = Number(b.dataset.fee);
+          document.querySelectorAll('[data-fee]').forEach((x) => x.classList.toggle('chosen', x === b));
+        }),
     );
     $('#find').onclick = () => {
       searching = true;
@@ -313,7 +361,7 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
         '<b>' +
         (summary?.mine.daily.sprint
           ? tr('Reward collected · practice', 'Награда получена · тренировка')
-          : tr('2 correct · +10 Orbit once a day', '2 верных ответа · +10 Orbit раз в день')) +
+          : tr('2 correct · +10 zecOrbit once a day', '2 верных ответа · +10 zecOrbit раз в день')) +
         '</b></div><button class="cta wide" id="runSprint">' +
         tr('Start sprint', 'Начать') +
         '</button>',
@@ -384,7 +432,7 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
                       data.count +
                       ' / 3</b><strong>+' +
                       data.prize +
-                      ' Orbit</strong></div><table><tr><th>#</th><th>' +
+                      ' zecOrbit</strong></div><table><tr><th>#</th><th>' +
                       tr('Margin', 'Итог') +
                       '</th><th>' +
                       tr('Best fleet', 'Лучший ход') +
@@ -472,7 +520,13 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
       if (game.reward.award) {
         const toast = $('#toast');
         toast.textContent =
-          '★ +' + game.reward.award + ' Orbit · ' + tr('Mission complete', 'Задание выполнено');
+          '★ +' +
+          game.reward.award +
+          ' zecOrbit · ' +
+          tr('Result +', 'Итог +') +
+          game.reward.payout +
+          tr(' · Missions +', ' · Задания +') +
+          (game.reward.award - game.reward.payout);
         toast.hidden = false;
         setTimeout(() => (toast.hidden = true), 3600);
       }

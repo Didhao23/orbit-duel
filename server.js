@@ -2,10 +2,14 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { check } from './public/engine.js';
+import { check, isHex } from './public/engine.js';
 import { relay } from './relay.js';
 import { coaching } from './coach.js';
 import { league, identity } from './league.js';
+import { expedition, view, fly, passReward, pilotPlan } from './voyage.js';
+import { charge, eligible, workshop } from './economy.js';
+import { beacon } from './beacon.js';
+import { signals } from './signals.js';
 import { Match } from './referee.js';
 import { fetchBlock, seed } from './chain.js';
 
@@ -28,15 +32,47 @@ async function body(req) {
 }
 
 export function makeServer(get = fetchBlock, relayService = relay(), coach = coaching()) {
+  const monitor = beacon();
+  const store = relayService.accounts;
+  const shop = workshop(relayService, () => seed(get));
   const rooms = new Map(),
     limits = new Map();
-  const competition = league(relayService.accounts, async () => {
-    for (const [id, room] of rooms) if (room.expires < Date.now()) rooms.delete(id);
-    check(rooms.size < 500);
-    const game = await new Match(await seed(get), false).init();
-    rooms.set(game.id, game);
-    return game;
-  });
+  // Keep pending starts and their receipts in memory for the lifetime of a room.
+  // A dropped HTTP response can be recovered without authorizing a second debit.
+  const receipts = new Map();
+  async function reserve(args, kind, create) {
+    const id = identity(args.profile);
+    if (args.ticket === undefined) return create(id);
+    check(isHex(args.ticket, 24));
+    const key = id + args.ticket;
+    const prior = receipts.get(key);
+    if (prior) {
+      check(prior.kind === kind && prior.fee === args.fee && prior.until > Date.now());
+      return prior.job;
+    }
+    for (const [k, r] of receipts) if (r.until < Date.now()) receipts.delete(k);
+    check(receipts.size < 1500);
+    const job = Promise.resolve().then(() => create(id));
+    receipts.set(key, { kind, fee: args.fee, job, until: Date.now() + 3600000 });
+    try {
+      return await job;
+    } catch (e) {
+      receipts.delete(key);
+      throw e;
+    }
+  }
+  const competition = league(
+    relayService.accounts,
+    async () => {
+      for (const [id, room] of rooms) if (room.expires < Date.now()) rooms.delete(id);
+      check(rooms.size < 500);
+      const game = await new Match(await seed(get), false).init();
+      rooms.set(game.id, game);
+      return game;
+    },
+    Date.now,
+    true,
+  );
   function throttle(ip, cost) {
     const now = Date.now();
     if (limits.size > 10000) limits.clear();
@@ -57,12 +93,16 @@ export function makeServer(get = fetchBlock, relayService = relay(), coach = coa
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     const path = req.url.split('?')[0];
+    if (req.method === 'GET' && path === '/observations') {
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify(monitor.history));
+    }
     if (req.method === 'GET' && path === '/reports') {
       res.setHeader('Content-Type', 'application/json');
       return res.end(JSON.stringify(relayService.reports()));
     }
     if (req.method === 'GET' && /^\/(?:[a-z0-9.]+|fonts\/[a-z0-9.-]+)?$/.test(path)) {
-      const file = path === '/' ? '/index.html' : path;
+      const file = path === '/' ? '/expedition.html' : path;
       try {
         check(Object.hasOwn(types, extname(file)));
         const source = await readFile(new URL('./public' + file, import.meta.url));
@@ -82,35 +122,98 @@ export function makeServer(get = fetchBlock, relayService = relay(), coach = coa
       );
       throttle(
         req.socket.remoteAddress,
-        path === '/play' ? 1 : path === '/league' ? 3 : path === '/relay' ? 10 : 30,
+        path === '/play' || path === '/signals'
+          ? 1
+          : path === '/league' || path === '/deck'
+            ? 3
+            : path === '/relay' || path === '/voyage'
+              ? 10
+              : 30,
       );
       const args = await body(req);
+      if (path === '/deck') return send(await shop(identity(args.profile), args));
+      if (path === '/beacon') {
+        if (args.profile) identity(args.profile);
+        else {
+          const g = rooms.get(args.id);
+          check(g?.voyage && g.keys[0] === args.key && g.expires > Date.now());
+        }
+        return send(await monitor.sample());
+      }
       if (path === '/league') return send(await competition.handle(args));
       if (path === '/block') {
         check(Number.isInteger(args.height));
         return send(await get(args.height));
       }
-      if (path === '/create') {
-        for (const [id, m] of rooms) if (m.expires < Date.now()) rooms.delete(id);
-        check(rooms.size < 500 && typeof args.bot === 'boolean');
-        const match = await new Match(await seed(get), args.bot).init();
-        if (args.profile) match.pilots = [identity(args.profile)];
-        rooms.set(match.id, match);
-        return send({
-          state: await match.handle({ key: match.keys[0], action: 'state' }),
-          key: match.keys[0],
-          invite: match.invite,
-        });
+      if (path === '/entry') {
+        check(isHex(args.ticket, 24));
+        const receipt = receipts.get(identity(args.profile) + args.ticket);
+        if (!receipt || receipt.until <= Date.now()) return send(null);
+        const { key, state, invite } = await receipt.job;
+        return send({ key, id: state.id, invite });
       }
-      if (path === '/relay' || path === '/coach') {
+      if (path === '/voyage' && args.op === 'start') {
+        return send(
+          await reserve(args, 'voyage', async (id) => {
+            for (const [id, m] of rooms) if (m.expires < Date.now()) rooms.delete(id);
+            check(rooms.size < 500);
+            eligible(store, id, args.fee);
+            const g = expedition(await seed(get), args.profile);
+            charge(store, g, [id], [args.fee]);
+            rooms.set(g.id, g);
+            return { state: view(g), key: g.keys[0] };
+          }),
+        );
+      }
+      if (path === '/create') {
+        return send(
+          await reserve(args, args.bot ? 'bot' : 'friend', async (id) => {
+            for (const [id, m] of rooms) if (m.expires < Date.now()) rooms.delete(id);
+            check(rooms.size < 500 && typeof args.bot === 'boolean');
+            eligible(store, id, args.fee);
+            const match = await new Match(await seed(get), args.bot).init();
+            match.pilots = [id];
+            if (args.bot) charge(store, match, [id], [args.fee]);
+            else match.hostFee = args.fee;
+            rooms.set(match.id, match);
+            return {
+              state: await competition.play(match, { key: match.keys[0], action: 'state' }),
+              key: match.keys[0],
+              invite: match.invite,
+            };
+          }),
+        );
+      }
+      if (['/signals', '/relay', '/coach', '/voyage', '/pass'].includes(path)) {
         const game = rooms.get(args.id);
         check(game && typeof args.key === 'string' && game.expires > Date.now());
         const seat = game.keys.indexOf(args.key);
         check(seat >= 0);
+        if (path === '/signals') return send(signals(game, seat, args, relayService.accounts));
         if (path === '/relay') return send(await relayService.run(game, seat, args));
-        return send(await coach(game, seat, args));
+        if (path === '/coach') {
+          check(!game.voyage);
+          const data = await coach(game, seat, args);
+          return send(data);
+        }
+        check(game.voyage && identity(args.profile) === game.pilots[0]);
+        if (path === '/voyage') return send(fly(game, args, relayService.accounts));
+        if (args.op === 'invoice') check(game.current);
+        const data = await coach(game, seat, args);
+        if (data.paid) passReward(game, relayService.accounts);
+        if (data.text && game.pass) game.plan = pilotPlan(data.text);
+        const { rows, text, ...status } = data;
+        return send({ ...status, game: view(game) });
       }
-      check(path === '/play' && rooms.has(args.id), 'Room unavailable');
+      check(path === '/play' && rooms.has(args.id) && !rooms.get(args.id).voyage, 'Room unavailable');
+      if (args.action === 'join' && args.ticket) {
+        const seat = await reserve(args, 'join-' + args.id, async () => ({
+          state: await competition.play(rooms.get(args.id), args),
+          key: args.key,
+        }));
+        check(seat.key === args.key);
+        return send(seat.state);
+      }
       return send(await competition.play(rooms.get(args.id), args));
     } catch (e) {
       res.statusCode = 400;
