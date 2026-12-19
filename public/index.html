@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Orbit Duel · Zcash</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <header>
+      <div class="nav">
+        <div class="brand"><img src="/logo.svg" alt="" />ORBIT<span>DUEL</span></div>
+        <div class="modes">
+          <button id="solo"><i data-i="bot"></i><span data-t="solo"></span></button
+          ><button id="friend"><i data-i="team"></i><span data-t="friend"></span></button>
+        </div>
+        <div class="tools">
+          <button id="help"><i data-i="help"></i><span data-t="help"></span></button>
+          <button id="sound"></button><button id="lang">RU</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="scoreboard">
+        <div class="pilot">
+          <canvas class="avatar"></canvas>
+          <div><b data-t="you"></b><small class="status" id="statusA"></small></div>
+          <strong id="myScore">0</strong>
+        </div>
+        <div class="round">
+          <span id="round"></span>
+          <div id="progress"></div>
+        </div>
+        <div class="pilot enemy">
+          <canvas class="avatar"></canvas>
+          <div><b id="other"></b><small class="status" id="statusB"></small></div>
+          <strong id="theirScore">0</strong>
+        </div>
+      </div>
+      <div id="invite" hidden>
+        <span data-t="invite"></span
+        ><button id="copyLink"><i data-i="link"></i><span data-t="copyLink"></span></button>
+      </div>
+      <div class="planets"></div>
+      <section class="console">
+        <div class="energy">
+          <div class="power">
+            <i data-i="bolt"></i><b data-t="energy"></b><span><strong id="left">12</strong> / 12</span>
+          </div>
+          <div id="meter"></div>
+        </div>
+        <div class="actions">
+          <button id="shuffle"><i data-i="dice"></i><span data-t="shuffle"></span></button>
+          <button id="reset"><i data-i="reset"></i></button>
+        </div>
+        <button class="cta" id="lock"></button>
+      </section>
+      <div id="message" role="status"></div>
+      <footer>
+        <button id="chain">
+          <img src="/logo.svg" alt="" /><span id="block"></span><i data-i="arrow"></i>
+        </button>
+        <button id="proof"><i data-i="shield"></i><span data-t="proof"></span></button>
+        <button id="memo"><i data-i="play"></i><span data-t="memo"></span></button>
+      </footer>
+    </main>
+    <dialog>
+      <div class="heading">
+        <h2></h2>
+        <button id="close" aria-label="Close"><i data-i="close"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
