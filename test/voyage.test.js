@@ -4,7 +4,7 @@ import test from 'node:test';
 import { archive } from '../chain.js';
 import { identity } from '../league.js';
 import { expedition, fly, view, route, passReward, pilotPlan } from '../voyage.js';
-import { compare, resolve, plot, sum } from '../public/sectors.js';
+import { compare, resolve, plot, sum, scoreProgress } from '../public/sectors.js';
 import { random } from '../public/engine.js';
 import { beacon, height } from '../beacon.js';
 import { relay } from '../relay.js';
@@ -192,4 +192,37 @@ test('Testnet payment unlocks a single AI pilot order. Model sees only public se
   assert.deepEqual(paid.game.plan, [0, 1, 2, 3, 2, 1, 0]);
   await send('check');
   assert.equal(asks, 1);
+});
+
+test('Supernova scorecard counts Ignis, the Rift penalty and double base stars exactly once without hidden bids', () => {
+  const map = { r: 6, ids: [6, 3, 1, 11], values: [6, 8, 10, 4] };
+  const mine = [7, 3, 0, 4];
+  // A compatible test fleet. The exact hidden bids of real players are unavailable.
+  const { scores, outcomes } = resolve(map, mine, [4, 2, 6, 2]);
+  const log = [{ scores: [41, 20] }, { map, mine, rival: [null, null, 6, null], scores, outcomes }];
+  const receipt = scoreProgress(log, 1);
+  assert.deepEqual(
+    receipt.rows.map((x) => x.points),
+    [
+      [6, 0],
+      [8, 0],
+      [0, 12],
+      [4, -2],
+    ],
+  );
+  assert.deepEqual(
+    receipt.rows.map((x) => x.base),
+    [3, 4, 5, 2],
+  );
+  assert.equal(receipt.rows[2].bonus, 2);
+  assert.deepEqual(receipt.scores, [18, 10]);
+  assert.deepEqual(receipt.after, [59, 30]);
+});
+test('Tied Rift penalizes both players and a three-world sweep is separate from planet values', () => {
+  const map = { r: 3, ids: [4, 3, 11, 0], values: [2, 3, 4, 5] };
+  const result = resolve(map, [3, 4, 2, 3], [2, 3, 2, 1]);
+  const r = scoreProgress([{ ...result, map }], 0);
+  assert.deepEqual(r.rows[2].points, [-2, -2]);
+  assert.deepEqual(r.sweep, [4, 0]);
+  assert.deepEqual(r.after, [12, -2]);
 });

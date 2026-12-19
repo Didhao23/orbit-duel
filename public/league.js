@@ -1,6 +1,6 @@
 import { ticketButtons } from './port.js';
 import { lang, icon } from './ui.js';
-import { NAMES } from './engine.js';
+import { NAMES, random } from './engine.js';
 import { sfx } from './effects.js';
 
 const $ = (s) => document.querySelector(s);
@@ -19,7 +19,16 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
     summary;
   const dialog = $('dialog');
   let fee = 3;
-  const api = (op) => post('league', { profile, op, fee });
+  let queueMode = 'ranked',
+    search;
+  const coinTitle = tr('Play for zecOrbit', 'Игра на zecOrbit');
+  const api = (op) => post('league', { profile, op, fee, mode: queueMode, search });
+  const resume = async () => {
+    const seat = await post('league', { profile, op: 'cancel' });
+    if (seat.matched) enter(seat);
+    else location.reload();
+  };
+  $('#returnSeat').onclick = resume;
   $('#sprint span').textContent = tr('Star sprint', 'Спринт');
   $('#ranked span').textContent = heading;
   $('#ladder span').textContent = tr('Leaderboard', 'Лидеры');
@@ -27,7 +36,14 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
   $('#resign').textContent = tr('Resign', 'Сдаться');
   function refresh(data) {
     summary = data;
+    $('#returnSeat').hidden = !data.resume || !!get()?.ranking;
+    $('#returnSeat').textContent =
+      tr('Resume · ', 'Вернуться в матч · ') + (data.mode === 'coins' ? 'zecOrbit' : heading);
     $('#rating').textContent = data.mine.rating + ' Elo';
+    $('#eloBadge').setAttribute(
+      'aria-label',
+      tr('Your rating ', 'Твой рейтинг ') + data.mine.rating + ' Elo',
+    );
     $('#quests').textContent = data.missions.filter((m) => m.count >= m.goal).length + ' / 3';
     $('#events').classList.toggle(
       'completed',
@@ -63,6 +79,14 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
       const s = await status();
       if (id !== requestId || !dialog.open) return;
       let html = profileCard(s.mine);
+      if (!events)
+        html +=
+          '<p class="sub">' +
+          tr(
+            'Start at 1000 Elo. Only ranked duels change it.',
+            'Старт — 1000 Elo. Меняется только в режиме «Рейтинг».',
+          ) +
+          '</p>';
       if (events) {
         const m = s.missions[1];
         const titles = [
@@ -205,16 +229,12 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
           tr('Resume duel', 'Вернуться в дуэль') +
           '</button>',
       );
-      $('#resume').onclick = async () => {
-        const seat = await api('cancel');
-        if (seat.matched) enter(seat);
-        else begin();
-      };
+      $('#resume').onclick = resume;
       return;
     }
     const info = tr(
-      'You will play another person on this server. A match replaces the current board. Your pilot tag and result appear on the leaderboard.',
-      'Соперником будет другой человек на этом сервере. Новый матч заменит текущую партию. Игровой псевдоним и результат появятся в таблице.',
+      'Play for Elo and zecOrbit. Each pilot picks a personal entry. Your result appears on the leaderboard.',
+      'Игра на Elo и zecOrbit. Каждый выбирает свой взнос. Результат попадёт в таблицу лидеров.',
     );
     modal(
       heading,
@@ -251,24 +271,40 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
           document.querySelectorAll('[data-fee]').forEach((x) => x.classList.toggle('chosen', x === b));
         }),
     );
-    $('#find').onclick = () => {
-      searching = true;
-      modal(
-        heading,
-        '<div class="radar"><div></div></div><p id="range" role="status">' +
-          tr('Seeking pilot…', 'Ищем пилота…') +
-          '</p><p class="sub">' +
-          tr(
-            'Only human opponents. The range widens every 10 seconds.',
-            'Только живые игроки. Диапазон расширяется каждые 10 секунд.',
-          ) +
-          '</p><button class="minor" id="cancelQ">' +
-          tr('Cancel', 'Отменить') +
-          '</button>',
-      );
-      $('#cancelQ').onclick = () => dialog.close();
-      poll(++requestId);
-    };
+    $('#find').onclick = () => startQueue('ranked');
+  }
+  function findCoins(n) {
+    if (searching || isLive()) return;
+    if (summary?.resume) return resume();
+    fee = n;
+    startQueue('coins');
+  }
+  function startQueue(mode) {
+    if (searching) return;
+    queueMode = mode;
+    search = random(16);
+    searching = true;
+    const coins = mode === 'coins';
+    modal(
+      coins ? coinTitle : heading,
+      '<div class="radar"><div></div></div><p id="range" role="status">' +
+        tr('Seeking pilot…', 'Ищем пилота…') +
+        '</p><p class="sub">' +
+        (coins
+          ? tr(
+              'Only human pilots at your entry. 120 seconds per round. Cancelling before a match is free.',
+              'Ищем игрока с тем же взносом. На ход 120 секунд. До подбора можно отменить без списания.',
+            )
+          : tr(
+              'Only human opponents. The range widens every 10 seconds.',
+              'Только живые игроки. Диапазон расширяется каждые 10 секунд.',
+            )) +
+        '</p><button class="minor" id="cancelQ">' +
+        tr('Cancel', 'Отменить') +
+        '</button>',
+    );
+    $('#cancelQ').onclick = () => dialog.close();
+    poll(++requestId);
   }
   async function poll(seq) {
     if (!searching || seq !== requestId) return;
@@ -284,12 +320,19 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
       }
       if (!answer.retry)
         $('#range').textContent =
-          answer.rating + ' ± ' + answer.range + ' Elo · ' + answer.seconds + ' ' + tr('sec', 'сек');
+          (queueMode === 'coins'
+            ? tr('Entry ', 'Взнос ') + answer.fee + tr(' · Pot ', ' · Банк ') + answer.pool + ' zecOrbit'
+            : answer.rating + ' ± ' + answer.range + ' Elo') +
+          ' · ' +
+          answer.seconds +
+          ' ' +
+          tr('sec', 'сек');
       tick = setTimeout(() => poll(seq), 1700);
     } catch {
+      if (seq !== requestId || !searching) return;
       searching = false;
       modal(
-        heading,
+        queueMode === 'coins' ? coinTitle : heading,
         '<p>' +
           tr(
             'Connection interrupted. Try again to resume.',
@@ -314,7 +357,14 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
     modal(
       tr('Resign match?', 'Сдаться?'),
       '<p>' +
-        tr('This counts as a ranked loss.', 'Это засчитается как поражение в рейтинге.') +
+        (get()?.ranking?.mode === 'coins'
+          ? tr(
+              'You lose your entry. The opponent gets the pot of ',
+              'Твой взнос сгорит. Соперник получит весь банк — ',
+            ) +
+            get().entry.pool +
+            ' zecOrbit.'
+          : tr('You lose Elo and your entry.', 'Ты потеряешь Elo и свой взнос.')) +
         '</p><button id="yesQuit" class="minor">' +
         tr('Resign', 'Подтвердить') +
         '</button>',
@@ -334,9 +384,9 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
     const r = get()?.ranking;
     if (!r || r.closed) return;
     $('#ratedBar span').textContent =
-      safeTag(r.players[0].name) +
-      ' vs ' +
-      safeTag(r.players[1].name) +
+      (r.mode === 'coins'
+        ? tr('Pot ', 'Банк ') + get().entry.pool + ' zecOrbit'
+        : safeTag(r.players[0].name) + ' vs ' + safeTag(r.players[1].name)) +
       ' · ' +
       Math.max(0, Math.ceil((clockEnd - Date.now()) / 1000)) +
       's';
@@ -345,10 +395,7 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
   $('#sprint').onclick = async () => {
     const title = tr('Star sprint', 'Звёздный спринт');
     if (isLive())
-      return modal(
-        title,
-        '<p>' + tr('Finish your ranked duel first.', 'Сначала завершите рейтинговую дуэль.') + '</p>',
-      );
+      return modal(title, '<p>' + tr('Finish your duel first.', 'Сначала завершите дуэль.') + '</p>');
     modal(
       title,
       '<p>' +
@@ -471,8 +518,38 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
   let announced = false;
   function render(game) {
     const r = game.ranking;
-    $('#friend').classList.toggle('on', !game.bot && !r);
-    $('#ranked').classList.toggle('on', !!r);
+    const coins = !!game.entry?.pool;
+    $('#friend').classList.toggle('on', !game.bot && !r && !coins);
+    $('#ranked').classList.toggle('on', !!r && !coins);
+    $('#stakes').classList.toggle('on', coins);
+    $('#returnSeat').hidden = true;
+    const line = $('#payoutLine');
+    line.hidden = !game.reward && !(coins && !game.joined);
+    if (!line.hidden) {
+      if (!game.reward)
+        line.textContent =
+          tr('Each pays ', 'Взнос с каждого ') +
+          game.entry.fee +
+          tr(' · Pot ', ' · Банк ') +
+          game.entry.pool +
+          ' zecOrbit · ' +
+          tr('Waiting for player', 'Ждём игрока');
+      else {
+        const { fee, payout, award, net } = game.reward;
+        line.innerHTML =
+          '<b>' +
+          tr('Match ', 'За матч ') +
+          pretty(net) +
+          ' zecOrbit</b><span>' +
+          tr('Entry −', 'Взнос −') +
+          fee +
+          tr(' · Paid +', ' · Получено +') +
+          payout +
+          tr(' · Missions +', ' · Задания +') +
+          (award - payout) +
+          '</span>';
+      }
+    }
     $('#ratedBar').hidden = !r;
     $('#resign').hidden = !!r?.closed;
     if (r) {
@@ -483,13 +560,19 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
       countdown();
       if (r.closed) {
         const delta = game.reward?.change ?? 0;
-        $('#ratedBar span').textContent =
-          safeTag(r.players[game.seat].name) +
-          ' · ' +
-          game.reward.rating +
-          ' Elo (' +
-          pretty(delta) +
-          ')';
+        if (!coins) $('#rating').textContent = game.reward.rating + ' Elo';
+        $('#ratedBar span').textContent = coins
+          ? tr('Pot ', 'Банк ') +
+            game.entry.pool +
+            ' zecOrbit · ' +
+            tr('Elo unchanged', 'Elo без изменений')
+          : tr('Your rating ', 'Твой рейтинг ') +
+            (game.reward.rating - delta) +
+            ' → ' +
+            game.reward.rating +
+            ' Elo (' +
+            pretty(delta) +
+            ')';
         if (r.closed !== 'complete' && !announced) {
           const outcome =
             r.closed === 'cancelled'
@@ -500,8 +583,10 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
           modal(
             outcome,
             '<p>' +
-              pretty(delta) +
-              ' Elo</p><button class="cta wide" id="leaveRank">' +
+              (coins
+                ? pretty(game.reward.net) + ' zecOrbit · ' + tr('Elo unchanged', 'Elo без изменений')
+                : pretty(delta) + ' Elo') +
+              '</p><button class="cta wide" id="leaveRank">' +
               tr('Back to arena', 'На арену') +
               '</button>',
           );
@@ -517,20 +602,7 @@ export function arena({ profile, modal, post, get, enter, quit, action }) {
     if (game.reward && !announced) {
       announced = true;
       status().catch(() => {});
-      if (game.reward.award) {
-        const toast = $('#toast');
-        toast.textContent =
-          '★ +' +
-          game.reward.award +
-          ' zecOrbit · ' +
-          tr('Result +', 'Итог +') +
-          game.reward.payout +
-          tr(' · Missions +', ' · Задания +') +
-          (game.reward.award - game.reward.payout);
-        toast.hidden = false;
-        setTimeout(() => (toast.hidden = true), 3600);
-      }
     }
   }
-  return { render, begin, isLive };
+  return { render, begin, isLive, findCoins };
 }

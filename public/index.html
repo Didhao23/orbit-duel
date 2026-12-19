@@ -10,13 +10,14 @@
     <link rel="stylesheet" href="/signals.css" />
     <link rel="stylesheet" href="/port.css" />
   </head>
-  <body>
+  <body class="classicDuel">
     <canvas id="sky" aria-hidden="true"></canvas>
     <header>
       <div class="nav">
         <div class="brand"><img src="/logo.svg" alt="" />ORBIT<span>DUEL</span></div>
         <div class="modes">
           <button id="solo"><i data-i="bot"></i><span data-t="solo"></span></button
+          ><button id="stakes"><img src="/logo.svg" alt="" /><span>zecOrbit</span></button
           ><button id="ranked"><i data-i="swords"></i><span></span></button
           ><button id="friend"><i data-i="team"></i><span data-t="friend"></span></button>
         </div>
@@ -32,11 +33,13 @@
     <main>
       <nav class="dock">
         <a href="/" id="explore"></a><a id="shopLink" href="/shop.html"></a>
-        <button id="ladder"><i data-i="cup"></i><span></span><strong id="rating">1000</strong></button>
+        <button id="ladder"><i data-i="cup"></i><span></span></button>
         <button id="sprint"><i data-i="bolt"></i><span></span></button>
         <button id="events"><i data-i="gift"></i><span></span><strong id="quests">0 / 3</strong></button>
       </nav>
+      <button type="button" id="returnSeat" class="minor" hidden></button>
       <div id="ratedBar" hidden><span></span><button id="resign"></button></div>
+      <div id="payoutLine" hidden role="status"></div>
       <div class="scoreboard">
         <div class="pilot">
           <canvas class="avatar"></canvas>

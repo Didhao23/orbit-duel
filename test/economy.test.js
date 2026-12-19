@@ -183,3 +183,71 @@ test('Repeated purchases equip without another debit. An unaffordable purchase l
   assert.deepEqual(u.skins, ['ice', 'solar']);
   await post('create', { ...p, bot: true }, 400);
 });
+
+test('Coin queue isolates wagers by amount and mode. One pooled reward, no Elo change, safe retry', async (t) => {
+  const { player, post, coins } = await harness(t);
+  const a = { ...player(20), op: 'join', fee: 10, mode: 'coins', search: random(16) },
+    b = { ...a, ...player(20), fee: 10, search: random(16) };
+  const c = { ...player(20), op: 'join', mode: 'coins', fee: 5 };
+  const d = { ...player(20), op: 'join', mode: 'ranked', fee: 10 };
+  for (const p of [a, c, d]) {
+    assert.equal((await post('league', p)).matched, false);
+    assert.equal(coins(p), 20);
+  }
+  await post('league', { ...b, mode: 'unknown' }, 400);
+  const second = await post('league', b);
+  assert.equal(second.matched, true);
+  assert.equal(coins(a), 10);
+  assert.equal(coins(b), 10);
+  assert.equal(coins(c), 20);
+  assert.equal(coins(d), 20);
+  const quit = { id: second.id, key: second.key, action: 'resign' };
+  const lost = await post('play', quit);
+  assert.equal(lost.ranking.mode, 'coins');
+  assert.equal(lost.entry.pool, 20);
+  assert.equal(lost.reward.net, -10);
+  // First player did not receive their seat before the other resigned.
+  const first = await post('league', a);
+  assert.equal(first.id, second.id);
+  const state = await post('play', { id: first.id, key: first.key, action: 'state' });
+  assert.equal(state.reward.net, 10);
+  assert.equal(state.reward.payout, 20);
+  assert.equal(state.reward.change, 0);
+  await post('play', quit);
+  for (const p of [a, b]) {
+    const { mine, board } = await post('league', { ...p, op: 'status' });
+    assert.equal(mine.games, 0);
+    assert.equal(mine.rating, 1000);
+    assert.equal(board.length, 0);
+  }
+  assert.equal(coins(a), 30);
+  assert.equal(coins(b), 10);
+});
+test('A private zecOrbit invitation fixes the amount and requires consent to the shared pot', async (t) => {
+  const { player, post, coins } = await harness(t);
+  const a = { ...player(20), mode: 'coins', fee: 20 },
+    b = { ...player(20), mode: 'coins', fee: 20 };
+  const room = await post('create', { ...a, bot: false });
+  const {
+    invite,
+    state: { id },
+  } = room;
+  assert.deepEqual(await post('invite', { id, invite }), { mode: 'coins', fee: 20 });
+  await post('invite', { id, invite: random(24) }, 400);
+  const join = { ...b, invite, id, key: random(24), action: 'join' };
+  await post('play', { ...join, mode: undefined }, 400);
+  await post('play', { ...join, fee: 3 }, 400);
+  await post('play', { ...join, profile: player(19).profile }, 400);
+  assert.equal(coins(a), 20);
+  assert.equal(coins(b), 20);
+  const s = await post('play', join);
+  assert.equal(s.entry.pool, 40);
+  assert.equal(s.ranking.mode, 'coins');
+  await post('play', join, 400);
+  assert.equal(coins(a), 0);
+  assert.equal(coins(b), 0);
+  const won = await post('play', { id, key: room.key, action: 'resign' });
+  assert.equal(won.ranking.winner, 1);
+  assert.equal(coins(a), 0);
+  assert.equal(coins(b), 40);
+});

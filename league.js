@@ -22,6 +22,8 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
   const queue = new Map(),
     active = new Map(),
     runs = new Map();
+  const searches = new Map();
+  const timed = (g) => g.ranked || !!g.pool;
   const day = () => dayKey(clock());
   function stats(id) {
     const u = store.get(id);
@@ -70,6 +72,7 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
       reset: (day() + 1) * DAY - OFFSET,
       waiting: queue.size,
       resume: active.has(id),
+      mode: active.has(id) ? (active.get(id).pool ? 'coins' : 'ranked') : null,
     };
   }
   function finish(g, forfeit = null, voided = false) {
@@ -111,7 +114,14 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
         };
       }
       const fee = g.fees?.[i] ?? 0;
-      const payout = reward(fee, voided || winner === -1 ? 0 : winner === i ? 1 : -1);
+      const draw = voided || winner === -1;
+      const payout = g.pool
+        ? draw
+          ? fee
+          : winner === i
+            ? g.pool
+            : 0
+        : reward(fee, draw ? 0 : winner === i ? 1 : -1);
       const award =
         payout +
         missions(s).reduce(
@@ -124,19 +134,19 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
         coins: u.coins + award,
         stats: { rating, w, l, d, games, streak, best, played, day, daily },
       };
-      settlements[i] = { change, rating, award, payout, fee, coins: u.coins + award };
+      settlements[i] = { change, rating, award, payout, fee, net: payout - fee, coins: u.coins + award };
     }
     if (Object.keys(updates).length) store.update(updates);
     g.settled = true;
     g.payout = settlements;
-    if (g.ranked) {
+    if (timed(g)) {
       g.closed = voided ? 'cancelled' : forfeit === null ? 'complete' : 'forfeit';
       g.winner = voided ? -1 : winner;
       for (const id of ids) if (active.get(id) === g) active.delete(id);
     }
   }
   function expire(g) {
-    if (!g.ranked || g.settled || g.resolving || clock() < g.deadline) return;
+    if (!timed(g) || g.settled || g.resolving || clock() < g.deadline) return;
     // A player who has already acted should never lose because the other stopped.
     const ready = g.commits.every(Boolean) ? g.secrets : g.commits;
     const a = !!ready[0],
@@ -145,41 +155,74 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
     else finish(g, null, true);
   }
   function clean() {
-    for (const [id, item] of queue) if (clock() - item.ping > 12000) queue.delete(id);
+    for (const [key, g] of searches) if (g.expires < Date.now()) searches.delete(key);
+    for (const [id, item] of queue) if (!item.job && clock() - item.ping > 12000) queue.delete(id);
     for (const g of new Set(active.values())) expire(g);
   }
   function seat(g, idx) {
     return { matched: true, id: g.id, key: g.keys[idx] };
   }
-  async function match(id, fee) {
+  function openPool(g) {
+    check(g.fees?.length === 2 && g.fees[0] === g.fees[1]);
+    g.pool = g.fees[0] + g.fees[1];
+  }
+  function startClock(g) {
+    g.deadline = clock() + 120000;
+    for (const id of g.pilots) active.set(id, g);
+  }
+  // Coin duels are matched by the exact entry amount only. Ranked play uses Elo.
+  async function match(id, fee, mode = 'ranked', search) {
+    check(mode === 'ranked' || (mode === 'coins' && paidEntry));
+    check(search === undefined || isHex(search, 16));
     const now = clock();
-    if (active.has(id)) return seat(active.get(id), active.get(id).pilots.indexOf(id));
-    const entry = queue.get(id) ?? { start: now, fee };
-    if (paidEntry && !entry.job) eligible(store, id, entry.fee);
-    entry.ping = now;
-    queue.set(id, entry);
+    const reference = search ? id + search : null;
+    const existing = (reference && searches.get(reference)) || active.get(id);
+    if (existing) return seat(existing, existing.pilots.indexOf(id));
+    const entry = queue.get(id) ?? { start: now, fee, mode, reference };
+    check(entry.mode === mode && entry.fee === fee);
     if (entry.job) return entry.job;
+    if (paidEntry) eligible(store, id, fee);
+    entry.ping = now;
+    entry.reference = reference;
+    queue.set(id, entry);
+    const coins = mode === 'coins';
     const mine = stats(id).rating;
     const range = windowFor(now, entry.start);
     const other = [...queue]
-      .filter(([k, x]) => k !== id && !x.job)
-      .map(([k, x]) => ({ k, x, diff: Math.abs(stats(k).rating - mine) }))
+      .filter(
+        ([k, x]) =>
+          k !== id &&
+          !x.job &&
+          x.mode === mode &&
+          (!coins || x.fee === fee) &&
+          (!paidEntry || store.get(k).coins >= x.fee),
+      )
+      .map(([k, x]) => ({ k, x, diff: coins ? 0 : Math.abs(stats(k).rating - mine) }))
       .filter((o) => o.diff <= Math.max(range, windowFor(now, o.x.start)))
       .sort((a, b) => a.diff - b.diff || a.x.start - b.x.start)[0];
     if (!other)
-      return { matched: false, range, seconds: Math.floor((now - entry.start) / 1000), rating: mine };
+      return {
+        matched: false,
+        mode,
+        fee,
+        seconds: Math.floor((now - entry.start) / 1000),
+        ...(coins ? { pool: fee * 2 } : { range, rating: mine }),
+      };
     const ids = [other.k, id];
     const work = (async () => {
       const g = await build();
+      check(ids.every((k) => !active.has(k)));
       if (paidEntry) charge(store, g, ids, [other.x.fee, entry.fee]);
+      if (coins) openPool(g);
       g.keys[1] = random(24);
       g.pilots = ids;
-      g.ranked = true;
+      g.ranked = !coins;
       g.joined = true;
       g.invite = null;
-      g.deadline = clock() + 120000;
+      startClock(g);
       for (const k of ids) {
-        active.set(k, g);
+        const ticket = queue.get(k)?.reference;
+        if (ticket) searches.set(ticket, g);
         queue.delete(k);
       }
       return g;
@@ -229,13 +272,17 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
       });
     return { count, prize, timely, scenes, coins: u.coins + prize };
   }
-  async function handle({ profile, op, choices, fee }) {
+  async function handle({ profile, op, choices, fee, mode, search }) {
     const id = identity(profile);
     clean();
     if (op === 'status') return status(id);
     if (op === 'sprint' || op === 'answers') return sprint(id, op, choices);
-    if (op === 'join') return match(id, fee);
+    if (op === 'join') return match(id, fee, mode, search);
     check(op === 'cancel');
+    if (search && isHex(search, 16) && searches.has(id + search)) {
+      const assigned = searches.get(id + search);
+      return seat(assigned, assigned.pilots.indexOf(id));
+    }
     if (active.has(id)) return seat(active.get(id), active.get(id).pilots.indexOf(id));
     if (queue.get(id)?.job) return queue.get(id).job;
     queue.delete(id);
@@ -245,8 +292,10 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
     const s = state.seat;
     if (g.pilots?.[s])
       state.entry = { fee: g.fees?.[s] ?? g.hostFee, coins: store.get(g.pilots[s]).coins };
-    if (g.ranked)
+    if (state.entry && (g.pool || g.poolInvite)) state.entry.pool = g.pool || g.hostFee * 2;
+    if (timed(g))
       state.ranking = {
+        mode: g.pool ? 'coins' : 'ranked',
         players: g.pilots.map(publicPilot),
         seconds: Math.max(0, Math.ceil((g.deadline - clock()) / 1000)),
         closed: g.closed ?? null,
@@ -256,14 +305,14 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
     return state;
   }
   async function serve(g, args) {
-    check(isHex(args.key, 24) && ((!g.ranked && args.action === 'join') || g.keys.includes(args.key)));
+    check(isHex(args.key, 24) && ((!timed(g) && args.action === 'join') || g.keys.includes(args.key)));
     expire(g);
-    if (g.ranked && g.closed) return decorate(g, await g.handle({ key: args.key, action: 'state' }));
-    if (g.ranked && args.action === 'resign') {
+    if (timed(g) && g.closed) return decorate(g, await g.handle({ key: args.key, action: 'state' }));
+    if (timed(g) && args.action === 'resign') {
       finish(g, g.keys.indexOf(args.key));
       return decorate(g, await g.handle({ key: args.key, action: 'state' }));
     }
-    if (g.ranked) check(args.action !== 'join');
+    if (timed(g)) check(args.action !== 'join');
     if (args.action === 'withdraw') {
       check(!g.bot && !g.ranked && !g.joined && args.key === g.keys[0]);
       g.invite = null;
@@ -279,7 +328,21 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
           g.expires > Date.now(),
       );
       check(clock() - g.hostSeen < 20000, 'Room unavailable');
-      charge(store, g, [g.pilots[0], identity(args.profile)], [g.hostFee, args.fee]);
+      const ids = [g.pilots[0], identity(args.profile)];
+      if (g.poolInvite) {
+        clean();
+        check(
+          args.mode === 'coins' &&
+            g.hostFee === args.fee &&
+            ids.every((k) => !active.has(k) && !queue.has(k)),
+        );
+      } else check(args.mode === undefined);
+      charge(store, g, ids, [g.hostFee, args.fee]);
+      if (g.poolInvite) {
+        g.pilots = ids;
+        openPool(g);
+        startClock(g);
+      }
     }
     if (
       args.profile &&
@@ -296,7 +359,7 @@ export function league(store, build, clock = Date.now, paidEntry = false) {
     const state = await g.handle(args);
     if (!g.bot && !g.joined && state.seat === 0) g.hostSeen = clock();
     if (g.rounds.length === 3) finish(g);
-    else if (g.ranked && g.rounds.length !== startRound) g.deadline = clock() + 120000;
+    else if (timed(g) && g.rounds.length !== startRound) g.deadline = clock() + 120000;
     return decorate(g, state);
   }
   function play(g, args) {

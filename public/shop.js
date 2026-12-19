@@ -38,7 +38,7 @@ $('#shopInfo').textContent = t(
 );
 label('#shopLink', 'gift', t('Shop', 'Магазин'));
 label('#sector', 'star', t('Expedition', 'Экспедиция'));
-label('#classic', 'swords', t('Duels · Elo', 'Дуэли · Elo'));
+label('#classic', 'swords', t('Duels · PvP', 'Дуэли · PvP'));
 label('#rules', 'help', '');
 $('#rules').title = t('Help', 'Правила');
 $('#rules').onclick = () =>

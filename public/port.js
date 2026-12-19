@@ -28,6 +28,62 @@ export const ticketButtons = (coins, selected) =>
 export function port({ post, profile, modal }) {
   const api = (op, data = {}) => post('deck', { op, profile, ...data });
   const dialog = $('dialog');
+  const elo = document.createElement('button');
+  elo.id = 'eloBadge';
+  elo.title = t(
+    'Your rating · Only ranked games affect Elo',
+    'Твой рейтинг · Elo меняется только в рейтинговой игре',
+  );
+  elo.innerHTML = icon('cup') + '<strong id="rating">… Elo</strong>';
+  $('#coins').before(elo);
+  function displayRating(n) {
+    $('#rating').textContent = n + ' Elo';
+    elo.setAttribute('aria-label', t('Your rating ', 'Твой рейтинг ') + n + ' Elo');
+  }
+  const stats = async () => {
+    const data = await post('league', { profile, op: 'status' });
+    displayRating(data.mine.rating);
+    return data;
+  };
+  if (!$('#ladder')) stats().catch(() => {});
+  elo.onclick = async () => {
+    if ($('#ladder')) return $('#ladder').click();
+    const title = t('Your rating', 'Твой рейтинг');
+    modal(title, '<p>…</p>');
+    try {
+      const { mine, position } = await stats();
+      if (!dialog.open) return;
+      modal(
+        title,
+        '<div class="rankcard">' +
+          icon('cup') +
+          '<div><b>' +
+          t('Ranked duels', 'Рейтинговые дуэли') +
+          '</b><small>' +
+          t('Place ', 'Место ') +
+          (position ? '#' + position : '—') +
+          '</small></div><strong>' +
+          mine.rating +
+          ' Elo</strong></div><p>' +
+          t('Wins ', 'Побед ') +
+          mine.w +
+          t(' · Draws ', ' · Ничьих ') +
+          mine.d +
+          t(' · Losses ', ' · Поражений ') +
+          mine.l +
+          '</p><p class="sub">' +
+          t(
+            'Start at 1000 Elo. Only ranked duels change your rating. Coin duels, friendly games and expeditions do not affect it.',
+            'Начальный рейтинг — 1000 Elo. Он меняется только в режиме «Рейтинг». Дуэли на zecOrbit, игры с другом и экспедиции на него не влияют.',
+          ) +
+          '</p><a href="/index.html">' +
+          t('Go to duels', 'К дуэлям') +
+          ' ↗</a>',
+      );
+    } catch {
+      error();
+    }
+  };
   const pending = 'admit.' + location.pathname + location.hash.slice(0, 33);
   function reserve() {
     const ticket = random(24);
@@ -48,6 +104,7 @@ export function port({ post, profile, modal }) {
     mode,
     play,
     chosen = 3,
+    lockedFee = 0,
     active = false;
   function update(data) {
     $('#balance').textContent = data.coins;
@@ -58,27 +115,39 @@ export function port({ post, profile, modal }) {
     if ($('.avatar') && data.skin) $('.avatar').dataset.skin = data.skin;
     if ($('#bankTotal')) $('#bankTotal').textContent = data.coins + ' zecOrbit';
     if (active && deck) {
-      if (chosen > data.coins) chosen = 3;
+      const pool = mode === 'coins' || mode === 'coinGuest';
+      if (lockedFee) chosen = lockedFee;
+      else if (chosen > data.coins) chosen = 3;
       deck.querySelectorAll('[data-tier]').forEach((b) => {
         const n = Number(b.dataset.tier);
-        b.disabled = data.coins < n;
+        b.disabled = data.coins < n || (!!lockedFee && lockedFee !== n);
         b.classList.toggle('selected', chosen === n && !b.disabled);
         b.querySelector('.ticketState').innerHTML = b.disabled ? icon('lock') : chosen === n ? '✓' : '';
       });
-      $('#joinGame').disabled = chosen > data.coins;
+      const short = Math.max(0, (lockedFee || 3) - data.coins);
+      $('#joinGame').disabled = !!short || document.body.classList.contains('charging');
       $('#joinGame').textContent =
-        data.coins < 3
-          ? t('Earn 3 zecOrbit', 'Заработай 3 zecOrbit')
+        mode === 'coins'
+          ? t('Find opponent', 'Найти соперника')
           : t('Enter · ', 'Войти · ') + chosen + ' zecOrbit';
-      $('#joinGame').hidden = data.coins < 3;
-      $('#train').classList.toggle('primary', data.coins < 3);
-      $('#goals').textContent =
-        data.coins < 3
-          ? t(
-              'Earn ' + (3 - data.coins) + ' more to enter',
-              'До входа не хватает ' + (3 - data.coins) + ' zecOrbit',
-            )
-          : t('Free activities', 'Бесплатные активности');
+      $('#joinGame').hidden = !!short;
+      if (pool) {
+        $('#myFee').textContent = $('#theirFee').textContent = chosen;
+        $('#totalPot').textContent = 2 * chosen + ' zecOrbit';
+        $('#netWin').textContent =
+          t('Net win +', 'При победе +') +
+          chosen +
+          t(' · draw 0 · defeat −', ' · ничья 0 · проигрыш −') +
+          chosen;
+        if ($('#privateGame')) {
+          $('#privateGame').hidden = !!short;
+          $('#privateGame').disabled = !!short || document.body.classList.contains('charging');
+        }
+      }
+      $('#train').classList.toggle('primary', !!short);
+      $('#goals').textContent = short
+        ? t('Earn ' + short + ' more to enter', 'До входа не хватает ' + short + ' zecOrbit')
+        : t('Free activities', 'Бесплатные активности');
     }
   }
   async function refresh() {
@@ -231,10 +300,12 @@ export function port({ post, profile, modal }) {
     deck?.remove();
     deck = null;
   }
-  async function show(which, begin) {
+  async function show(which, begin, fixedFee = 0) {
     exit();
     active = true;
     mode = which;
+    lockedFee = fixedFee;
+    const pool = mode === 'coins' || mode === 'coinGuest';
     play = begin;
     document.body.classList.add('entering');
     deck = document.createElement('section');
@@ -244,10 +315,13 @@ export function port({ post, profile, modal }) {
       voyage: t('Expedition', 'Экспедиция'),
       bot: t('Duel with Nova', 'Дуэль с NOVA'),
       friend: t('Invite a friend', 'Позвать друга'),
+      coins: t('Play for zecOrbit', 'Игра на zecOrbit'),
+      coinGuest: t('Private zecOrbit duel', 'Дуэль на zecOrbit'),
       guest: t('Accept invitation', 'Принять приглашение'),
     };
-    const lead =
-      mode === 'voyage'
+    const lead = pool
+      ? t('3 rounds · human opponent · no Elo change', '3 раунда · живой соперник · без изменения Elo')
+      : mode === 'voyage'
         ? t('7 rounds · 12 worlds · solo flight', '7 раундов · 12 планет · одиночный полёт')
         : mode === 'bot'
           ? t('3 rounds · practice · no Elo', '3 раунда · тренировка · без Elo')
@@ -257,6 +331,11 @@ export function port({ post, profile, modal }) {
       names[mode] +
       '</h1><p>' +
       lead +
+      (mode === 'voyage'
+        ? '<a class="duelLink" href="/index.html?mode=coins">' +
+          t('Play for zecOrbit', 'Играть на zecOrbit') +
+          ' ↗</a>'
+        : '') +
       '</p></div><b><img src="/logo.svg" alt=""><span id="bankTotal">…</span></b></div>' +
       '<div class="ticketRow">' +
       tiers
@@ -274,19 +353,48 @@ export function port({ post, profile, modal }) {
             t('Entry ', 'Вход ') +
             n +
             '</span><strong>' +
-            t('Win ', 'Победа ') +
-            '+' +
+            (pool ? t('Pot ', 'Банк ') : t('Win +', 'Победа +')) +
             2 * n +
             '</strong></button>',
         )
         .join('') +
       '</div>' +
-      '<div id="joinRow"><p>' +
-      t(
-        'Prices in zecOrbit. A win pays twice the entry. A draw returns it. A loss or leaving costs the entry.',
-        'Цены в zecOrbit. За победу получишь двойную стоимость входа. При ничьей вернём вход, при поражении или выходе он сгорит.',
-      ) +
-      '</p><button class="cta" id="joinGame" disabled>…</button></div>' +
+      (pool
+        ? '<div class="potMath"><div><small>' +
+          t('Your entry', 'Твой взнос') +
+          '</small><strong id="myFee"></strong></div><i>+</i><div><small>' +
+          t('Opponent', 'Соперник') +
+          '</small><strong id="theirFee"></strong></div><i>=</i><div><small>' +
+          t('Winner takes', 'Победитель получает') +
+          '</small><strong id="totalPot"></strong></div></div>'
+        : '') +
+      '<div id="joinRow">' +
+      (pool
+        ? '<p><b id="netWin"></b><br>' +
+          (lockedFee
+            ? t(
+                'This invitation fixes the tier. Both pay on acceptance.',
+                'Взнос указан в приглашении. Спишем у обоих после твоего входа.',
+              )
+            : t(
+                'Match by equal entry. You only pay when both players join.',
+                'Равные взносы. Спишем монеты только при подключении обоих.',
+              )) +
+          '</p>'
+        : '<p>' +
+          t(
+            'Prices in zecOrbit. A win pays twice the entry. A draw returns it. A loss or leaving costs the entry.',
+            'Цены в zecOrbit. За победу получишь двойную стоимость входа. При ничьей вернём вход, при поражении или выходе он сгорит.',
+          ) +
+          '</p>') +
+      (mode === 'coins'
+        ? '<div class="potButtons"><button class="minor" id="privateGame" disabled>' +
+          t('Invite a friend', 'Позвать друга') +
+          '</button>'
+        : '') +
+      '<button class="cta" id="joinGame" disabled>…</button>' +
+      (mode === 'coins' ? '</div>' : '') +
+      '</div>' +
       '<h3 id="goals">' +
       t('Free activities', 'Бесплатные активности') +
       '</h3><div id="freeRow"><button id="train">' +
@@ -303,8 +411,8 @@ export function port({ post, profile, modal }) {
       t('Wallet network', 'Сеть кошельков') +
       '</span></button></div><p class="note">' +
       t(
-        'zecOrbit is earned through play. No purchase, transfer or cash-out.',
-        'zecOrbit зарабатывается в игре. Без покупки, перевода или вывода в ZEC.',
+        'Earn zecOrbit in the game. No purchase or cash-out.',
+        'Зарабатывай zecOrbit в игре. Покупки и вывода в ZEC нет.',
       ) +
       '</p>';
     worlds(deck);
@@ -359,20 +467,25 @@ export function port({ post, profile, modal }) {
         error();
       }
     };
-    $('#joinGame').onclick = async () => {
+    const enter = async (privateGame = false) => {
       const fee = chosen;
       if (document.body.classList.contains('charging')) return;
       document.body.classList.add('charging');
       $('#joinGame').disabled = true;
+      if ($('#privateGame')) $('#privateGame').disabled = true;
       try {
-        await play(fee);
+        await play(fee, privateGame);
       } catch {
         error();
         await refresh().catch(() => {});
       } finally {
         document.body.classList.remove('charging');
+        if (active) refresh().catch(() => {});
       }
     };
+    $('#joinGame').onclick = () => enter();
+    if ($('#privateGame')) $('#privateGame').onclick = () => enter(true);
+    if (pool) deck.classList.add('coinLobby');
     try {
       await refresh();
     } catch {
@@ -389,10 +502,14 @@ export function port({ post, profile, modal }) {
     if (active) refresh().catch(() => {});
   });
   addEventListener('pageshow', (event) => {
-    if (event.persisted) refresh().catch(() => {});
+    if (event.persisted) {
+      refresh().catch(() => {});
+      stats().catch(() => {});
+    }
   });
   addEventListener('focus', () => {
     if (active) refresh().catch(() => {});
+    stats().catch(() => {});
   });
   return { show, exit, refresh, api, activities, drill, reserve, recover, clear };
 }

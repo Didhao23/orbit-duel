@@ -22,7 +22,7 @@ export const planets = [
     36,
     '#ffdc69',
   ],
-  ['Mantis', 'Мантис', 'Odd fleets are doubled', 'Нечётные ставки удваиваются', 2, 185, '#99ff80'],
+  ['Mantis', 'Мантис', 'Odd bids double power', 'Нечётные ставки дают ×2 к силе', 2, 185, '#99ff80'],
   [
     'Cipher',
     'Шифр',
@@ -99,8 +99,8 @@ export const events = [
   [
     'Supernova',
     'Сверхновая',
-    'Final sector. All base rewards doubled.',
-    'Финал. Базовая награда всех планет удвоена.',
+    'The displayed star values already include the ×2 bonus.',
+    'Цены на карточках уже учитывают удвоение звёзд.',
     14,
   ],
 ];
@@ -128,36 +128,70 @@ export function compare(id, a, b, leftA = 0, leftB = 0) {
   return Math.sign(power(a, leftA) - power(b, leftB));
 }
 export function resolve(map, a, b) {
-  const scores = [0, 0],
-    boost = [0, 0],
-    won = [0, 0];
+  const boost = [0, 0];
   const outcomes = map.ids.map((id, i) => {
     const d = compare(id, a[i], b[i], a[i - 1], b[i - 1]);
     const winner = d > 0 ? 0 : d < 0 ? 1 : -1,
       margin = Math.abs(a[i] - b[i]);
     let stars = 0;
     if (winner >= 0) {
-      won[winner]++;
       stars =
         map.values[i] +
         (id === 1 && margin >= 3 ? 2 : 0) +
         (id === 10 && margin === 1 ? 3 : 0) +
         (map.r === 4 && margin === 1 ? 2 : 0);
-      scores[winner] += stars;
       if (id === 5) boost[winner] += 2;
     }
     for (const seat of [0, 1])
       if (winner !== seat) {
         if (id === 4) boost[seat] -= 2;
-        if (id === 11) scores[seat] -= 2;
       }
     return { winner, stars };
   });
-  if (map.r === 3)
-    won.forEach((n, i) => {
-      if (n >= 3) scores[i] += 4;
-    });
-  return { scores, boost, outcomes };
+  return { scores: scoreDetails(map, outcomes).scores, boost, outcomes };
+}
+
+// Both the referee and the public scorecard use only the visible outcomes.
+// Do not expose hidden fleet sizes to explain a star bonus or a penalty.
+export function scoreDetails(map, outcomes) {
+  const scores = [0, 0],
+    wins = [0, 0];
+  const rows = map.ids.map((id, i) => {
+    const { winner, stars } = outcomes[i];
+    const points = [0, 0];
+    if (winner >= 0) {
+      wins[winner]++;
+      points[winner] = stars;
+    }
+    for (const seat of [0, 1]) {
+      if (id === 11 && winner !== seat) points[seat] -= 2;
+      scores[seat] += points[seat];
+    }
+    const multiplier = map.r === 6 || map.double === i ? 2 : 1;
+    const value = map.values[i];
+    return {
+      id,
+      points,
+      winner,
+      value,
+      base: value / multiplier,
+      multiplier,
+      bonus: winner < 0 ? 0 : stars - value,
+    };
+  });
+  const sweep = wins.map((w, seat) => {
+    const extra = map.r === 3 && w >= 3 ? 4 : 0;
+    scores[seat] += extra;
+    return extra;
+  });
+  return { rows, sweep, scores };
+}
+export function scoreProgress(log, index) {
+  const before = [0, 0];
+  for (const turn of log.slice(0, index)) for (const seat of [0, 1]) before[seat] += turn.scores[seat];
+  const round = scoreDetails(log[index].map, log[index].outcomes);
+  const after = before.map((n, i) => n + round.scores[i]);
+  return { ...round, before, after };
 }
 // Approximate a good move from the visible intervals only. The four factors are
 // separable except for Echo's left neighbour and the three-capture bonus.

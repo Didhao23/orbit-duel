@@ -95,8 +95,10 @@ function controls() {
   label('#left', left);
   $('#reset').disabled = disabled || left === ENERGY;
   $('#shuffle').disabled = disabled;
-  $('#lock').disabled = busy || stop || (!result() && (disabled || left !== 0));
-  if (g && !result())
+  $('#lock').disabled =
+    busy || stop || (g?.entry?.pool && !g.joined) || (!result() && (disabled || left !== 0));
+  if (g?.entry?.pool && !g.joined) label('#message', t('invite'));
+  else if (g && !result())
     label('#message', t(pending || g.commits[g.seat] ? 'waiting' : left ? 'hint' : 'ready'));
 }
 function save() {
@@ -204,7 +206,7 @@ const competition = arena({
     stop = true;
     return state;
   },
-  quit: () => startNew(true),
+  quit: () => startNew(true, !!g?.entry?.pool),
 });
 const request = (action = 'state', data = {}) =>
   post('play', { key: access.key, id: access.id, action, round: shown, ...data });
@@ -364,6 +366,7 @@ $('#lock').onclick = async () => {
     return;
   }
   if (shown === 2) {
+    if (g.entry?.pool) return startNew(true, true);
     if (g.ranking) return competition.begin();
     startNew(g.bot);
     return;
@@ -377,7 +380,7 @@ $('#lock').onclick = async () => {
   render();
   schedule();
 };
-async function startNew(bot) {
+async function startNew(bot, coins = false) {
   if (g && !g.bot && !g.joined && !g.ranking) {
     try {
       await request('withdraw');
@@ -388,17 +391,26 @@ async function startNew(bot) {
       }
     }
   }
-  history.replaceState(null, '', '/index.html');
+  history.replaceState(null, '', coins ? '/index.html?mode=coins' : '/index.html');
   sessionStorage.removeItem('orbit');
   dock.clear();
-  sessionStorage.mode = bot ? 'bot' : 'friend';
+  sessionStorage.mode = coins ? 'coins' : bot ? 'bot' : 'friend';
   location.reload();
 }
-function switchMode(bot) {
+function switchMode(bot, coins = false) {
   if (competition.isLive()) return $('#resign').click();
-  if (g?.ranking?.closed) return startNew(bot);
-  if (g && g.bot === bot && !stop && !result() && !g.rounds.length && !pending) return;
-  if (!g || g.rounds.length === 3) return startNew(bot);
+  if (g?.ranking?.closed) return startNew(bot, coins);
+  if (
+    g &&
+    !!g.entry?.pool === coins &&
+    (coins || g.bot === bot) &&
+    !stop &&
+    !result() &&
+    !g.rounds.length &&
+    !pending
+  )
+    return;
+  if (!g || g.rounds.length === 3) return startNew(bot, coins);
   modal(
     t('leave'),
     (g.joined
@@ -407,9 +419,10 @@ function switchMode(bot) {
         '</p>'
       : '') + btn('confirm', 'new'),
   );
-  $('#confirm').onclick = () => startNew(bot);
+  $('#confirm').onclick = () => startNew(bot, coins);
 }
 $('#solo').onclick = () => switchMode(true);
+$('#stakes').onclick = () => switchMode(false, true);
 $('#friend').onclick = () => switchMode(false);
 function failure() {
   stop = true;
@@ -568,7 +581,9 @@ $('#proof').onclick = () => {
   if (g) showGame(g);
 };
 $('#memo').onclick = () => (g?.rounds.length === 3 ? share(g) : importMemo());
-async function boot(fee) {
+let guestMode;
+const coinPage = new URLSearchParams(location.search).get('mode') === 'coins';
+async function boot(fee, privateGame = false) {
   controls();
   label('#message', t('loading'));
   if (!crypto.subtle) {
@@ -584,13 +599,21 @@ async function boot(fee) {
       dock.clear();
       history.replaceState(null, '', '/index.html');
     } else if (/^[0-9a-f]{32}\.[0-9a-f]{48}$/.test(invite)) {
-      if (!fee) return dock.show('guest', boot);
       const [id, key] = invite.split('.');
+      if (!fee) {
+        const info = await post('invite', { id, invite: key });
+        guestMode = info.mode;
+        const coins = guestMode === 'coins';
+        $('#stakes').classList.toggle('on', coins);
+        $('#friend').classList.toggle('on', !coins);
+        return dock.show(coins ? 'coinGuest' : 'guest', boot, coins ? info.fee : 0);
+      }
       access = { id, key: random(24) };
       await post('play', {
         id,
         key: access.key,
         invite: key,
+        mode: guestMode === 'coins' ? 'coins' : undefined,
         profile: feature.profile,
         action: 'join',
         fee,
@@ -605,21 +628,30 @@ async function boot(fee) {
     }
     if (access) {
       await turn();
+      if (coinPage && g && !g.entry?.pool && !competition.isLive()) {
+        history.replaceState(null, '', '/index.html');
+        switchMode(false, true);
+      }
       return;
     }
+    const coins = coinPage || sessionStorage.mode === 'coins';
     if (!fee) {
-      const friend = sessionStorage.mode === 'friend';
-      $('#solo').classList.toggle('on', !friend);
+      const friend = !coins && sessionStorage.mode === 'friend';
+      $('#solo').classList.toggle('on', !friend && !coins);
       $('#friend').classList.toggle('on', friend);
-      return dock.show(friend ? 'friend' : 'bot', boot);
+      $('#stakes').classList.toggle('on', coins);
+      return dock.show(coins ? 'coins' : friend ? 'friend' : 'bot', boot);
     }
+    if (coins && !privateGame) return competition.findCoins(fee);
     const data = await post('create', {
       fee,
       ticket: dock.reserve(),
-      bot: sessionStorage.mode !== 'friend',
+      bot: !coins && sessionStorage.mode !== 'friend',
+      mode: coins ? 'coins' : undefined,
       profile: feature.profile,
     });
     dock.exit();
+    history.replaceState(null, '', '/index.html');
     access = { id: data.state.id, key: data.key, invite: data.invite };
     save();
     dock.clear();

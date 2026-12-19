@@ -178,3 +178,36 @@ test('Overpay credit check only reads balances and blocks underfunded invoices',
   await assert.rejects(coach(g, 0, { op: 'invoice' }), /Core credits/);
   assert.equal(issued, 0);
 });
+
+test('Coin opponents can have different Elo. A voided match returns both entries and cancellation costs zero', async () => {
+  const service = relay(),
+    store = service.accounts;
+  const profiles = [random(24), random(24)];
+  let now = Date.now();
+  const ratings = [1050, 1850];
+  for (const [i, token] of profiles.entries()) {
+    const id = identity(token);
+    store.update({ [id]: { ...store.get(id), coins: 50, stats: { rating: ratings[i] } } });
+  }
+  const arena = league(
+    store,
+    () => new Match({ block: archive, source: 'archive' }, false).init(),
+    () => now,
+    true,
+  );
+  const run = (i, op) => arena.handle({ op, profile: profiles[i], mode: 'coins', fee: 50 });
+  await run(0, 'join');
+  await run(0, 'cancel');
+  assert.equal((await run(0, 'status')).mine.coins, 50);
+  assert.equal((await run(0, 'join')).matched, false);
+  assert.equal((await run(1, 'join')).matched, true);
+  assert.equal((await run(1, 'status')).mine.coins, 0);
+  now += 120001;
+  for (const i of [0, 1]) {
+    const { mine, resume } = await run(i, 'status');
+    assert.equal(resume, false);
+    assert.equal(mine.coins, 50);
+    assert.equal(mine.rating, ratings[i]);
+    assert.equal(mine.games, 0);
+  }
+});

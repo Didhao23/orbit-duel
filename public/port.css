@@ -1,4 +1,4 @@
-.entering main > :not(.dock):not(#entry) {
+.entering main > :not(.dock):not(#entry):not(#returnSeat) {
   display: none !important;
 }
 #entry,
@@ -649,5 +649,389 @@ body[data-theme='crown'] #sky {
   }
   .market .minor {
     white-space: normal;
+  }
+}
+/* Wallet and Elo stay visible together on every screen. */
+.nav .tools #eloBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 0 10px;
+  white-space: nowrap;
+  background: #132738;
+  color: #80f0e4;
+  border: 1px solid #326275;
+}
+#eloBadge strong {
+  font: 14px Russo;
+}
+#eloBadge i,
+#eloBadge svg {
+  width: 17px;
+  height: 17px;
+}
+.nav .tools #eloBadge:hover {
+  border-color: var(--ice);
+}
+#stakes img {
+  width: 21px;
+}
+.classicDuel #stakes {
+  color: var(--gold);
+}
+.classicDuel #stakes.on {
+  background: #473529;
+  box-shadow: inset 0 0 0 1px #986e3a;
+}
+.classicDuel .modes button {
+  padding: 0 clamp(7px, 1vw, 14px);
+  white-space: nowrap;
+}
+#returnSeat {
+  display: flex;
+  margin: 0 auto 12px;
+  color: var(--gold);
+  border-color: #856739;
+}
+.duelLink {
+  display: inline-block;
+  margin-left: 18px;
+  font: 14px Russo;
+  text-decoration: none;
+  color: var(--gold);
+}
+.duelLink:hover {
+  text-decoration: underline;
+}
+.coinLobby .ticket strong {
+  color: #69ffd7;
+}
+.coinLobby .ticket:disabled strong {
+  color: #a4c3c9;
+}
+.potButtons #privateGame {
+  padding: 0 14px;
+}
+.potMath,
+.potButtons,
+#payoutLine,
+#voyagePay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.potMath {
+  margin: 22px auto 12px;
+  background: linear-gradient(110deg, #0e2635, #151931 48%, #2e2434);
+  border: 1px solid #414a72;
+  padding: 12px 0;
+  border-radius: 14px;
+  gap: clamp(14px, 4vw, 58px);
+}
+.potMath > div {
+  text-align: center;
+  min-width: 16%;
+}
+.potMath small {
+  display: block;
+  color: #d7dbf2;
+  font: 13px Mono;
+  margin-bottom: 5px;
+}
+.potMath strong {
+  font: 22px Russo;
+  color: var(--ice);
+}
+.potMath #theirFee {
+  color: var(--rose);
+}
+.potMath #totalPot {
+  color: var(--gold);
+}
+.potMath i {
+  display: grid;
+  place-content: center;
+  font: 22px Russo;
+  color: var(--dim);
+}
+.coinLobby #joinRow {
+  margin-top: 12px;
+}
+.coinLobby #joinRow p {
+  font: 13px/1.55 Mono;
+}
+#netWin {
+  color: #f3f5ff;
+  font: 14px Russo;
+}
+.potButtons {
+  gap: 10px;
+  flex: none;
+}
+#joinRow .potButtons .minor,
+#joinRow .potButtons .cta {
+  white-space: nowrap;
+  font: 15px Russo;
+  min-height: 46px;
+}
+#joinRow .potButtons .cta {
+  min-width: 177px;
+}
+.potButtons:has(#joinGame[hidden]) {
+  display: none;
+}
+#payoutLine,
+#voyagePay {
+  background: #131931;
+  border: 1px solid #424f70;
+  border-radius: 10px;
+  color: #def1ff;
+  padding: 10px 16px;
+  font: 13px/1.4 Mono;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  text-align: center;
+}
+#payoutLine {
+  margin: 0 auto 12px;
+}
+#payoutLine b,
+#voyagePay b {
+  color: var(--gold);
+  font: 15px Russo;
+}
+#voyagePay {
+  margin: 15px auto 0;
+}
+#roundStars {
+  margin-left: auto;
+  flex: none;
+  font: 13px Russo;
+  color: var(--gold);
+  border-radius: 8px;
+  border: 1px solid #8b6b3b;
+  padding: 9px 12px;
+  background: #2c2634;
+}
+.scoreLink {
+  display: inline-block;
+  font: 14px Mono;
+  color: var(--ice);
+  margin-left: 6px;
+  text-decoration: underline;
+}
+.starReceipt {
+  margin: 10px 0 15px;
+}
+.starReceipt th:first-child {
+  text-align: left;
+}
+.starReceipt th,
+.starReceipt td {
+  padding: 7px 5px;
+  border-bottom: 1px solid #303a58;
+}
+.starReceipt td {
+  text-align: center;
+  font: 15px Russo;
+}
+.starReceipt small {
+  display: block;
+  color: #b9beda;
+  font: 12px/1.4 Mono;
+}
+.starReceipt td:nth-child(2) {
+  color: var(--ice);
+}
+.starReceipt td:nth-child(3) {
+  color: var(--rose);
+}
+.starReceipt tr:last-child {
+  background: #2a3050;
+}
+.starReceipt tr:last-child td {
+  font-size: 19px;
+}
+@media (max-width: 1250px) {
+  .classicDuel .nav #earn,
+  .classicDuel .nav #help span {
+    display: none;
+  }
+  .classicDuel .nav .modes button {
+    padding: 0 8px;
+    gap: 6px;
+  }
+}
+@media (min-width: 921px) and (max-width: 1110px) {
+  .nav,
+  .voy .nav {
+    width: 97%;
+    gap: 8px;
+  }
+  .nav .brand {
+    font-size: 15px;
+  }
+  .nav .tools {
+    gap: 5px;
+  }
+  .classicDuel .modes button {
+    font-size: 13px;
+  }
+  .classicDuel .modes i {
+    display: none;
+  }
+  .nav .tools #eloBadge {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 920px) {
+  .nav,
+  .voy .nav {
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 9px 0;
+    justify-content: space-between;
+  }
+  .nav .modes {
+    order: 3;
+    width: 100%;
+  }
+  .nav .modes > * {
+    flex: 1;
+    justify-content: center;
+  }
+  .coinLobby #joinRow {
+    flex-direction: column;
+    text-align: center;
+  }
+  .potButtons {
+    width: 100%;
+  }
+  .potButtons button,
+  .potButtons #privateGame {
+    flex: 1;
+    padding: 0 5px;
+  }
+  .nav .tools {
+    gap: 6px;
+  }
+  #voyagePay,
+  #payoutLine {
+    font-size: 12px;
+  }
+}
+@media (max-width: 630px) {
+  .classicDuel .nav .modes button {
+    padding: 0 2px;
+    font-size: 12px;
+  }
+  .classicDuel .modes i,
+  .classicDuel #stakes img {
+    display: none;
+  }
+  .nav .tools #eloBadge {
+    padding: 0 7px;
+    min-width: auto;
+  }
+  #eloBadge strong {
+    font-size: 12px;
+  }
+  .duelLink {
+    display: block;
+    margin: 6px 0 0;
+    font-size: 12px;
+  }
+  .potMath {
+    gap: 9px;
+    margin-top: 15px;
+    padding: 10px 4px;
+  }
+  .potMath small {
+    font-size: 10px;
+    max-width: 110px;
+  }
+  .potMath strong,
+  .potMath i {
+    font-size: 16px;
+  }
+  .coinLobby #joinRow p,
+  #netWin {
+    font-size: 11px;
+  }
+  #joinRow .potButtons .minor,
+  #joinRow .potButtons .cta {
+    font-size: 12px;
+    min-width: 0;
+  }
+  #voyagePay,
+  #payoutLine {
+    padding: 8px 4px;
+    font-size: 10px;
+  }
+  #voyagePay b,
+  #payoutLine b {
+    font-size: 13px;
+  }
+  #roundStars {
+    padding: 7px;
+    font-size: 11px;
+    max-width: 83px;
+  }
+  .coinLobby h1 {
+    font-size: 15px;
+  }
+}
+@media (max-width: 500px) {
+  .nav .tools #eloBadge i,
+  .nav .tools #eloBadge svg {
+    display: none;
+  }
+  .nav .tools,
+  .voy .tools {
+    gap: 4px;
+  }
+  .nav .tools button,
+  .voy .nav .tools button {
+    height: 33px;
+    min-width: 30px;
+    width: auto;
+    padding: 0 6px;
+  }
+  .nav .tools #coins {
+    min-width: 0;
+    gap: 3px;
+    padding: 0 5px;
+  }
+  .nav .tools #coins img {
+    width: 18px;
+  }
+  .nav .brand {
+    font-size: 10px;
+    gap: 5px;
+  }
+  .nav .brand img {
+    width: 26px;
+  }
+  .nav .tools #rules,
+  .nav .tools #help {
+    width: 30px;
+  }
+  .nav .modes {
+    gap: 2px;
+  }
+}
+@media (max-width: 384px) {
+  .nav .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .classicDuel .nav .modes button {
+    font-size: 10px;
+  }
+  .potMath small {
+    font-size: 9px;
   }
 }

@@ -20,12 +20,12 @@ The contributor uses a development alias. AI assistance is described below.
 
 ### Earn your entry
 
-A new browser profile starts at zero. Earn **zecOrbit**, a game currency with no exchange, purchase, transfer or withdrawal. No wallet is needed to play. The same balance works across Expedition, Duels and Shop on a given server.
+A new browser profile starts at zero. Earn **zecOrbit**, a game currency with no purchase, direct transfers or cash-out. No wallet is needed to play. The same balance works across Expedition, Duels and Shop on a given server.
 
 - **Flight school** is always available. Compare three fleets, choose the largest score margin and earn 3 for a correct answer. Wrong answers cost nothing.
 - **Check a Zcash block** earns 10 for a new, successfully matched public report. Flight school remains available if the explorer is offline.
 - **Star sprint** in Duels has three scenarios in 30 seconds. Two correct answers earn 10 once a day. Daily missions reward completing a duel, capturing the featured world three times and completing a ranked match. In Expedition the daily bonuses are 5 for finishing and 10 for winning. The daily reset follows Astana time, UTC+5.
-- Pick a level based solely on the available balance. The multiplier scales both the entry and the base win reward. Each player receives their own result from the game. There is no shared pot.
+- Pick a level based solely on the available balance. The multiplier scales both the entry and the base win reward. Solo, regular friend and Elo matches use personal entry levels. In **Play for zecOrbit**, the players put equal amounts of in-game currency into one pot.
 
 | Level | Cost in zecOrbit | Win credit | Draw credit | Loss credit |
 | --- | ---: | ---: | ---: | ---: |
@@ -35,12 +35,19 @@ A new browser profile starts at zero. Earn **zecOrbit**, a game currency with no
 | ×20 | 20 | 40 | 20 | 0 |
 | ×50 | 50 | 100 | 50 | 0 |
 
-Solo games debit once at creation. A friend invitation or ranked queue only charges once both seats match and both balances pass a second check. A cancelled search costs nothing. Entries to unfinished solo games are lost. In ranked play, one inactive player can forfeit. A timeout with neither side ahead in the protocol cancels the match and refunds both entries. The server settles each game once. The browser uses a per-attempt receipt to recover a lost response during the lifetime of the room.
+Solo games debit once at creation. An invitation or public queue only charges once both seats match and both balances pass a second check. A cancelled search costs nothing. Entries to unfinished solo games are lost. In ranked and pooled play, one inactive player can forfeit. A timeout with neither side ahead in the protocol cancels the match and refunds both entries. The server settles each game once. The browser uses a per-attempt receipt to recover a lost response during the lifetime of the room.
+
+### Play for zecOrbit
+
+Open [the coin duel lobby](http://127.0.0.1:3031/index.html?mode=coins) or choose **zecOrbit** in Duels. Pick a level. Both entries, the pot and the net result for each outcome are shown before you commit. Choose Find opponent to match a human at exactly the same entry, regardless of Elo. Invite a friend creates a private room with its entry fixed on the server. Open the link in a distinct browser profile and accept the displayed amount. No one pays for waiting. The match starts once both players can pay. The server never inserts a bot. Only the two matched profiles share the game pot.
+
+Each turn lasts up to 120 seconds. A winner takes the sum of the two entries. At ×10, each contributes 10 and the winner receives 20 for a net gain of 10. A draw returns both entries. Leaving by resignation gives the opponent the pot. Daily bonuses are separate. Coin duels leave the leaderboard, Elo and ranked streaks unchanged. Only the Ranked button queues for an Elo match. The header shows the current server rating next to the wallet. Tap it for details.
 
 ### Expedition
 
 Seven sectors present four worlds each. All 12 worlds appear during the run. Base energy changes from 12 to 9, 16, 12, 10, 15 and 14. Events include a blackout, double star rewards, a sweep bonus, and a finale with doubled base values. Choose untimed play or a 20-second local timer. Tap a planet to allocate energy and tap its rule for examples.
 
+- Tap **Star details** after any sector, or choose a score in the flight log. You can see every star change, the score before and after the turn, each bonus and both Rift penalties. Final sector values already include the doubling. Mantis doubles the power of an odd bid, leaving the displayed star value unchanged. The final zecOrbit receipt lists the fee, payout, daily rewards and net balance change separately.
 - On **Thorn** a one-unit lead wins. At a difference of two or more the smaller fleet wins. So 3 beats 2, 1 beats 3 and 4 beats 9. Equal fleets tie.
 - Missing **Frost** costs two energy next turn, even on a tie. **Helios** gives its owner two extra energy for the next turn. Failing to take **Rift** costs two stars.
 - **Vesper** rewards the fleet closest to four. **Echo** also counts half of the left neighbour's energy. Other worlds change the value of odd numbers, impose limits or give bonuses.
@@ -89,7 +96,7 @@ The first two commands run offline. The suite covers rules, commitment order, fo
 
 1. Complete Flight school or check a fresh block. Select ×3 and enter a solo expedition. Open Thorn's rule, distribute your energy, deploy, and inspect the next event.
 2. In Duels, earn a new entry if needed. Play three rounds against Nova using Auto-fill and Lock in. Open Match proof and save the replay. Import the same text and try changing one character. The altered transcript fails verification.
-3. Try a second browser profile for ranked matchmaking or a private invitation. Send a reaction. Check a leaderboard entry after completing a ranked match.
+3. Try a second browser profile for an equal-entry coin duel, ranked matchmaking or a private invitation. Send a reaction. Check a leaderboard entry after completing a ranked match.
 4. Check the public JSON feeds and Shop. The optional seller demo requires its own verified test transaction. Do not send funds to a screenshot or fixture.
 
 ## 7. Limitations and privacy

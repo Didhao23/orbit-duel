@@ -3,7 +3,7 @@ import { space, worlds, portraits } from './art.js';
 import { sfx, soundOn, toggle, battle, allocation, clearBattle } from './effects.js';
 import { reactions } from './signals.js';
 import { extras } from './extras.js';
-import { planets, events, plot, sum, count } from './sectors.js';
+import { planets, events, plot, sum, count, scoreProgress } from './sectors.js';
 import { port } from './port.js';
 import { showPass } from './pass.js';
 if (/^#[a-f0-9]{32}\./.test(location.hash)) location.replace('/index.html' + location.hash);
@@ -81,7 +81,7 @@ const price = (n) => (n > 0 ? '+' + n : String(n));
 const text = (sel, txt) => ($(sel).textContent = txt);
 const button = (sel, key, label) => ($(sel).innerHTML = icon(key) + '<span>' + label + '</span>');
 button('#sector', 'star', t('Expedition', 'Экспедиция'));
-button('#classic', 'swords', t('Duels · Elo', 'Дуэли · Elo'));
+button('#classic', 'swords', t('Duels · PvP', 'Дуэли · PvP'));
 button('#rules', 'help', '');
 button('#shopLink', 'gift', t('Shop', 'Магазин'));
 text('#lang', t('RU', 'EN'));
@@ -145,7 +145,7 @@ function controls() {
   $('#reset').disabled = $('#suggest').disabled = busy || auto;
   $('#launch').disabled = busy || (!auto && !reveal && left > 0);
   $('#radar').disabled = busy || auto;
-  $('#pace').disabled = busy || auto;
+  $('#pace').disabled = busy || auto || reveal;
   $('#newGame').disabled = busy;
   if (!reveal && !auto)
     message(
@@ -163,6 +163,22 @@ function adjust(i, d) {
 }
 function hints(pair) {
   return pair[0] === pair[1] ? String(pair[0]) : pair.join('–');
+}
+function cardRule(row, i, id) {
+  if (!reveal) return rule(id);
+  const { winner, stars } = row.outcomes[i];
+  const bonus = stars - row.map.values[i];
+  if (id === 11) {
+    if (winner === -1) return t('Tie · both −2 ★', 'Ничья · обоим −2 ★');
+    return (winner === 0 ? 'NOVA' : t('You', 'Ты')) + ' −2 ★ · ' + t('Rift penalty', 'штраф Разлома');
+  }
+  if (bonus > 0)
+    return (
+      t('Bonus', 'Бонус') + ' +' + bonus + ' ★ · ' + row.map.values[i] + ' + ' + bonus + ' = ' + stars
+    );
+  if (id === 6 && row.mine[i] % 2)
+    return t('Your power ', 'Твоя сила ') + row.mine[i] + ' × 2 = ' + row.mine[i] * 2;
+  return rule(id);
 }
 function card(row, i) {
   const { map } = row,
@@ -207,7 +223,7 @@ function card(row, i) {
     name +
     '</b><span>★ ' +
     map.values[i] +
-    (map.double === i ? ' ×' : '') +
+    (map.double === i ? ' ✦' : '') +
     '</span></div>' +
     signal +
     '</div>' +
@@ -215,7 +231,7 @@ function card(row, i) {
     i +
     '">' +
     (id === 3 || id === 4 || id === 11 ? '<b>!</b> ' : '') +
-    rule(id) +
+    cardRule(row, i, id) +
     '</button>' +
     (reveal
       ? '<div class="pair"><b>' +
@@ -258,7 +274,12 @@ function render() {
   text('#theirScore', g.score[1]);
   text('#round', t('ROUND ', 'РАУНД ') + (r + 1) + ' / ' + count);
   $('#track').innerHTML = events
-    .map((_, i) => '<i class="' + (i === r ? 'now' : i < r ? 'past' : '') + '"></i>')
+    .map(
+      (_, i) =>
+        '<i class="' +
+        (i === r && !reveal ? 'now' : i < r || (i === r && reveal) ? 'past' : '') +
+        '"></i>',
+    )
     .join('');
   text('#eventName', e[l]);
   text('#condition', e[l + 2]);
@@ -280,6 +301,13 @@ function render() {
   });
   $('#commands').hidden = $('#reserve').hidden = reveal;
   $('#result').hidden = !reveal;
+  $('#pace').hidden = reveal;
+  $('#roundStars').hidden = !reveal;
+  $('#voyagePay').hidden = !done();
+  if (reveal) {
+    text('#roundStars', t('Star details', 'Расчёт звёзд') + ' ↗');
+    $('#roundStars').onclick = () => showStars(r);
+  }
   $('#launch').innerHTML = auto
     ? t('Pause', 'Пауза')
     : reveal
@@ -294,21 +322,36 @@ function render() {
       '#result',
       done() ? outcome + ' · ' + g.score.join(' : ') : e[l] + '  ' + row.scores.map(price).join(' / '),
     );
-    message(
-      done()
-        ? '+' +
-            g.award +
-            ' zecOrbit · ' +
-            t(
-              'Entry ×' + g.fee + ' · result +' + g.payout + ' · missions +' + (g.award - g.payout),
-              'Вход ×' + g.fee + ' · итог +' + g.payout + ' · задания +' + (g.award - g.payout),
-            )
-        : t('Next energy', 'Энергия дальше') +
-            ' · ' +
-            g.current.budget.join(' / ') +
-            (buffs[0] ? ' · ' + price(buffs[0]) + ' ⚡' : '') +
-            (row.rival.includes(null) ? t(' · ? hidden by fog', ' · ? скрыто туманом') : ''),
-    );
+    if (done()) {
+      const before = scoreProgress(g.log, r).before;
+      const total = g.award - g.fee;
+      $('#voyagePay').innerHTML =
+        '<b>' +
+        t('Net ', 'Итого ') +
+        price(total) +
+        ' zecOrbit</b><span>' +
+        t('Entry −', 'Взнос −') +
+        g.fee +
+        t(' · Payout +', ' · За матч +') +
+        g.payout +
+        t(' · Missions +', ' · Задания +') +
+        (g.award - g.payout) +
+        '</span>';
+      message(
+        t('Before ', 'Было ') +
+          before.join(' : ') +
+          t(' · Round 7  ', ' · Раунд 7  ') +
+          row.scores.map(price).join(' / ') +
+          ' ★',
+      );
+    } else
+      message(
+        t('Next energy', 'Энергия дальше') +
+          ' · ' +
+          g.current.budget.join(' / ') +
+          (buffs[0] ? ' · ' + price(buffs[0]) + ' ⚡' : '') +
+          (row.rival.includes(null) ? t(' · ? hidden by fog', ' · ? скрыто туманом') : ''),
+      );
   } else {
     text('#energy', t('Energy', 'Энергия') + ' · ×' + g.fee);
     if (auto) message(t('AI priority · ', 'Приоритет ИИ · ') + pathName(row.map.ids[g.plan[r]]));
@@ -327,6 +370,10 @@ function details(i) {
   const row = active(),
     id = row.map.ids[i];
   const notes = {
+    6: t(
+      'Odd energy doubles fleet power, not the number of stars.',
+      'Нечётный вклад удваивает силу флота. Награда в звёздах остаётся указанной на карточке.',
+    ),
     3: t(
       '3 beats 2. 1 beats 3. 4 beats 9. Ties give no stars. Even zero can win against an overload.',
       '3 бьёт 2. 1 бьёт 3. 4 бьёт 9. При равенстве никто не берёт звёзды. Даже 0 побеждает при перегрузе врага.',
@@ -451,6 +498,7 @@ function pace() {
   $('#pace').classList.toggle('hurry', fast && left <= 5 && !reveal);
 }
 $('#pace').onclick = () => {
+  if (!g || reveal || busy || auto) return;
   fast = !fast;
   localStorage.rush = fast ? '1' : '0';
   resetClock();
@@ -551,6 +599,51 @@ function route() {
   );
 }
 $('#timeline').onclick = route;
+function showStars(index) {
+  const { rows, sweep, scores, before, after } = scoreProgress(g.log, index);
+  const line = (name, values, delta = true) =>
+    '<tr><th>' +
+    name +
+    '</th>' +
+    values.map((v) => '<td>' + (delta ? price(v) : v) + '</td>').join('') +
+    '</tr>';
+  let html =
+    '<table class="starReceipt"><thead><tr><th>' +
+    events[index][l] +
+    '</th><th>' +
+    t('You', 'Ты') +
+    '</th><th>NOVA</th></tr></thead><tbody>';
+  html += line(t('Before', 'До раунда'), before, false);
+  for (const x of rows) {
+    const detail = [x.multiplier > 1 ? x.base + ' × 2 = ' + x.value + ' ★' : x.value + ' ★'];
+    if (x.bonus) detail.push('+' + x.bonus + ' ' + t('bonus', 'бонус'));
+    if (x.id === 11) detail.push(t('−2 if missed', '−2 за потерю'));
+    html += line(pathName(x.id) + '<small>' + detail.join(' · ') + '</small>', x.points);
+  }
+  if (sweep.some(Boolean)) html += line(t('3 captures', 'Захват 3 планет'), sweep);
+  html +=
+    line(t('This round', 'За раунд'), scores) +
+    line(t('After', 'После раунда'), after, false) +
+    '</tbody></table>';
+  const valid =
+    scores.every((v, i) => v === g.log[index].scores[i]) &&
+    (index !== g.log.length - 1 || after.every((v, i) => v === g.score[i]));
+  if (!valid)
+    html +=
+      '<p class="bad">' +
+      t('Score differs from credited total', 'Расхождение с начисленным счётом') +
+      '</p>';
+  html +=
+    '<p class="sub">' +
+    t(
+      'Stars decide the match. zecOrbit is credited separately at the end.',
+      'Звёзды определяют победителя. zecOrbit начисляются отдельно после матча.',
+    ) +
+    '</p>';
+  html += '<button class="minor" id="backToLog">' + t('All rounds', 'Все раунды') + '</button>';
+  modal(t('Stars · round ', 'Звёзды · раунд ') + (index + 1), html);
+  $('#backToLog').onclick = () => $('#history').click();
+}
 $('#history').onclick = async () => {
   if (!g) return;
   modal(
@@ -572,8 +665,13 @@ $('#history').onclick = async () => {
             ' · ' +
             events[map.r][l] +
             ' · ' +
-            scores.join(' : ') +
-            '</b><p>' +
+            scores.map(price).join(' / ') +
+            ' ★</b> <button class="scoreLink" data-stars="' +
+            map.r +
+            '">' +
+            t('Score ', 'Счёт ') +
+            scoreProgress(g.log, map.r).after.join(' : ') +
+            ' ↗</button><p>' +
             map.ids.map((id, i) => pathName(id) + ' ' + mine[i] + '/' + (rival[i] ?? '?')).join(' · ') +
             '</p><details><summary>SHA-256</summary><code>' +
             commit +
@@ -590,6 +688,7 @@ $('#history').onclick = async () => {
           '</code>'
         : ''),
   );
+  all('[data-stars]').forEach((b) => (b.onclick = () => showStars(Number(b.dataset.stars))));
   for (const r of g.log)
     if (r.salt) {
       const data = JSON.stringify([g.id, r.map.r, r.rival, r.salt]);

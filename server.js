@@ -131,6 +131,20 @@ export function makeServer(get = fetchBlock, relayService = relay(), coach = coa
               : 30,
       );
       const args = await body(req);
+      if (['/deck', '/create', '/voyage', '/relay'].includes(path)) competition.clean();
+      if (path === '/invite') {
+        const g = rooms.get(args.id);
+        check(
+          g &&
+            !g.bot &&
+            !g.voyage &&
+            !g.joined &&
+            isHex(args.invite, 24) &&
+            args.invite === g.invite &&
+            g.expires > Date.now(),
+        );
+        return send(g.poolInvite ? { mode: 'coins', fee: g.hostFee } : { mode: 'friend' });
+      }
       if (path === '/deck') return send(await shop(identity(args.profile), args));
       if (path === '/beacon') {
         if (args.profile) identity(args.profile);
@@ -167,21 +181,29 @@ export function makeServer(get = fetchBlock, relayService = relay(), coach = coa
       }
       if (path === '/create') {
         return send(
-          await reserve(args, args.bot ? 'bot' : 'friend', async (id) => {
-            for (const [id, m] of rooms) if (m.expires < Date.now()) rooms.delete(id);
-            check(rooms.size < 500 && typeof args.bot === 'boolean');
-            eligible(store, id, args.fee);
-            const match = await new Match(await seed(get), args.bot).init();
-            match.pilots = [id];
-            if (args.bot) charge(store, match, [id], [args.fee]);
-            else match.hostFee = args.fee;
-            rooms.set(match.id, match);
-            return {
-              state: await competition.play(match, { key: match.keys[0], action: 'state' }),
-              key: match.keys[0],
-              invite: match.invite,
-            };
-          }),
+          await reserve(
+            args,
+            args.bot ? 'bot' : args.mode === 'coins' ? 'coin-invite' : 'friend',
+            async (id) => {
+              check(args.mode === undefined || (!args.bot && args.mode === 'coins'));
+              for (const [id, m] of rooms) if (m.expires < Date.now()) rooms.delete(id);
+              check(rooms.size < 500 && typeof args.bot === 'boolean');
+              eligible(store, id, args.fee);
+              const match = await new Match(await seed(get), args.bot).init();
+              match.pilots = [id];
+              if (args.bot) charge(store, match, [id], [args.fee]);
+              else {
+                match.hostFee = args.fee;
+                match.poolInvite = args.mode === 'coins';
+              }
+              rooms.set(match.id, match);
+              return {
+                state: await competition.play(match, { key: match.keys[0], action: 'state' }),
+                key: match.keys[0],
+                invite: match.invite,
+              };
+            },
+          ),
         );
       }
       if (['/signals', '/relay', '/coach', '/voyage', '/pass'].includes(path)) {
