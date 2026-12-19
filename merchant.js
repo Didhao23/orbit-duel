@@ -45,9 +45,8 @@ export function manualWallet(address, notify = console.log) {
     },
   };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const env = process.env;
-  check(env.ORBIT_TESTNET === '1' && env.OVERPAY_TOKEN, 'Use Start-Coach.ps1 or follow COACH.md');
+export async function startMerchant(env) {
+  check(env.ORBIT_TESTNET === '1' && env.OVERPAY_TOKEN, 'Use Start-Coach.cmd or follow COACH.md');
   const provider = env.ORBIT_UTEST_ADDRESS ? manualWallet(env.ORBIT_UTEST_ADDRESS) : wallet(env);
   check(provider.manual || (env.ZECD_USER && env.ZECD_PASSWORD), 'Missing wallet settings');
   const ready = () => checkCredits(env.OVERPAY_TOKEN);
@@ -70,7 +69,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     relay({ file: 'merchant-ledger.local' }),
     coaching(env, provider, undefined, ready),
   );
+  server.on('error', () => {
+    console.error('Could not bind port 3032. Check if the seller service is already running.');
+    process.exit(1);
+  });
   server.listen(3032, '127.0.0.1', () =>
     console.log('Testnet service http://127.0.0.1:3032 — keep this terminal open.'),
   );
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await startMerchant(process.env);
 }
