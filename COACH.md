@@ -12,9 +12,13 @@
 
 ## Run on Windows
 
+[Russian step-by-step wallet guide](http://127.0.0.1:3031/guide.html) · [Zingo PC releases](https://github.com/zingolabs/zingo-pc/releases/latest) · [Developer keys](https://overpay.com/account/api_keys)
+
+The merchant performs a read-only Core credit check at startup and before issuing each new invoice. At least five cents must be available. This does not reserve a balance or guarantee model availability.
+
 1. Obtain a restricted [Overpay developer key](https://overpay.com/docs) with a small spending limit. Keep the token off camera. Never put it in chat, source files, command history, a browser form or a screenshot. No wallet seed or private spending key belongs in this project.
-2. Confirm that **both** the buyer and receiver support Zcash **testnet**. Use distinct test accounts. [Zillions Keychain](https://github.com/anoma/zillions/blob/main/apps/keychain/src/background/crypto/network.ts) selects the network at build time. The game only checks for a compatible provider method. It cannot confirm the installed network. If the test network is unavailable, use a dedicated testnet wallet from the [event toolkit](https://buildz.cash/#toolkit) and a [TAZ faucet](https://fauzec.com/). Never send real ZEC to a test invoice.
-3. From PowerShell in the repository run `./Start-Coach.ps1`. Select manual mode or local zecd. The script prompts for credentials without echoing secrets. It uses process environment variables until exit. Keep this terminal open. The user controls whether to proceed with any paid order.
+2. Confirm that **both** the buyer and receiver support Zcash **testnet**. Use distinct test accounts. [Zillions Keychain](https://github.com/anoma/zillions/blob/main/apps/keychain/src/background/crypto/network.ts) selects the network at build time. The game only checks for a compatible provider method. It cannot confirm the installed network. If the test network is unavailable, use a dedicated testnet wallet from the [event toolkit](https://buildz.cash/#toolkit) and a [TAZ faucet](https://faucet.testnet.valargroup.dev/). Never send real ZEC to a test invoice.
+3. Open `Start-Coach.cmd` or run `./Start-Coach.ps1` in PowerShell. Select manual mode or local zecd. The script prompts for credentials without echoing secrets. It uses process environment variables until exit. Keep this terminal open. The user controls whether to proceed with any paid order.
 4. Open [http://127.0.0.1:3032](http://127.0.0.1:3032), finish three rounds, click **AI coach → Request invoice**. The previous room on port 3031 cannot migrate. Finish payment and review within the same one-hour room. New invoices close 15 minutes before room expiry.
 5. Check the wallet's network, amount and destination before sending a single test payment. The QR encodes a [ZIP 321 URI](https://zips.z.cash/zip-0321). The plain address, amount and memo are also available. If the wallet does not support ZIP 321, enter the fields explicitly.
 

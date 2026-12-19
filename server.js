@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { check } from './public/engine.js';
 import { relay } from './relay.js';
 import { coaching } from './coach.js';
+import { league, identity } from './league.js';
 import { Match } from './referee.js';
 import { fetchBlock, seed } from './chain.js';
 
@@ -29,6 +30,13 @@ async function body(req) {
 export function makeServer(get = fetchBlock, relayService = relay(), coach = coaching()) {
   const rooms = new Map(),
     limits = new Map();
+  const competition = league(relayService.accounts, async () => {
+    for (const [id, room] of rooms) if (room.expires < Date.now()) rooms.delete(id);
+    check(rooms.size < 500);
+    const game = await new Match(await seed(get), false).init();
+    rooms.set(game.id, game);
+    return game;
+  });
   function throttle(ip, cost) {
     const now = Date.now();
     if (limits.size > 10000) limits.clear();
@@ -72,8 +80,12 @@ export function makeServer(get = fetchBlock, relayService = relay(), coach = coa
         req.method === 'POST' &&
           (!req.headers.origin || new URL(req.headers.origin).host === req.headers.host),
       );
-      throttle(req.socket.remoteAddress, path === '/play' ? 1 : 30);
+      throttle(
+        req.socket.remoteAddress,
+        path === '/play' ? 1 : path === '/league' ? 3 : path === '/relay' ? 10 : 30,
+      );
       const args = await body(req);
+      if (path === '/league') return send(await competition.handle(args));
       if (path === '/block') {
         check(Number.isInteger(args.height));
         return send(await get(args.height));
@@ -82,6 +94,7 @@ export function makeServer(get = fetchBlock, relayService = relay(), coach = coa
         for (const [id, m] of rooms) if (m.expires < Date.now()) rooms.delete(id);
         check(rooms.size < 500 && typeof args.bot === 'boolean');
         const match = await new Match(await seed(get), args.bot).init();
+        if (args.profile) match.pilots = [identity(args.profile)];
         rooms.set(match.id, match);
         return send({
           state: await match.handle({ key: match.keys[0], action: 'state' }),
@@ -98,7 +111,7 @@ export function makeServer(get = fetchBlock, relayService = relay(), coach = coa
         return send(await coach(game, seat, args));
       }
       check(path === '/play' && rooms.has(args.id), 'Room unavailable');
-      return send(await rooms.get(args.id).handle(args));
+      return send(await competition.play(rooms.get(args.id), args));
     } catch (e) {
       res.statusCode = 400;
       send({

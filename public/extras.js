@@ -1,3 +1,4 @@
+import { celebrate } from './effects.js';
 import qrcode from './qr.js';
 import { merkleRoot } from './merkle.js';
 import { random } from './engine.js';
@@ -224,6 +225,7 @@ export function extras({ modal, lang, get, post, copy }) {
           if (seq === version)
             pending('#' + task.height + ' · ' + tr('Comparing roots…', 'Сверяем корни…'));
           const data = await relay('submit', { root });
+          if (data.report?.award) celebrate();
           apply(data);
           if (seq === version) farm(data);
         } catch {
@@ -248,7 +250,10 @@ export function extras({ modal, lang, get, post, copy }) {
             'Сначала сыграйте три раунда. После матча можно бесплатно сравнить ходы и отдельно заказать персональный разбор через Overpay. Во время матча подсказок нет.',
           ) +
           '</p>' +
-          walletHint(),
+          walletHint() +
+          '<a target="_blank" rel="noopener" href="/guide.html">' +
+          tr('Test payment guide (RU)', 'Как провести тестовый платёж') +
+          ' ↗</a>',
       );
       return;
     }
@@ -302,10 +307,12 @@ export function extras({ modal, lang, get, post, copy }) {
             'Предпросмотр. Запрос к ИИ и оплата отключены. Подключите Overpay и тестовый кошелёк на сервере.',
           ) +
           '</p>';
-      else if (state === 'done') html += '<div id="analysis"></div>';
+      else if (state === 'done') html += '<div id="analysis"></div><p class="sub" id="usage"></p>';
       else if (state === 'preview')
         html +=
-          '<p>' +
+          '<div class="coachTag">' +
+          tr('TESTNET · UP TO $0.05 IN MERCHANT CREDITS', 'TESTNET · ДО $0,05 КРЕДИТОВ ПРОДАВЦА') +
+          '</div><p>' +
           tr(
             'After payment the server sends revealed fleets, prices and points to Overpay. No names, keys or payment data. Keep this session open.',
             'После оплаты сервер передаст в Overpay открытые ходы, цены и очки. Без имён, ключей и данных оплаты. Не закрывайте матч.',
@@ -324,6 +331,19 @@ export function extras({ modal, lang, get, post, copy }) {
             'Только тестовая сеть Zcash. Отправьте один платёж, дождитесь 3 подтверждений. Оставайтесь в этом матче.',
           ) +
           '</p>' +
+          '<p class="sub">' +
+          (result.method === 'manual'
+            ? tr(
+                'The seller must verify your memo in their wallet.',
+                'Продавец подтверждает memo вручную в кошельке.',
+              )
+            : tr(
+                'The server checks incoming notes through zecd.',
+                'Сервер проверяет поступление через zecd.',
+              )) +
+          ' · ' +
+          Math.max(0, Math.floor((result.expires - Date.now()) / 60000)) +
+          ' min</p>' +
           '<canvas id="qrpay"></canvas><strong>' +
           amount +
           ' TAZ</strong>' +
@@ -352,7 +372,16 @@ export function extras({ modal, lang, get, post, copy }) {
           '</p><button id="checkPay" class="minor">' +
           tr('Get report', 'Получить разбор') +
           '</button>';
+      html +=
+        '<p class="sub"><a href="/guide.html" target="_blank" rel="noopener">' +
+        tr('Test payment guide (RU)', 'Инструкция по оплате в тестовой сети') +
+        ' ↗</a></p>';
       panel(coachText, html);
+      if ($('#usage') && result.usage)
+        $('#usage').textContent =
+          'Overpay · ' +
+          result.usage.model +
+          (result.usage.usd === null ? '' : ' · USD ' + result.usage.usd.toFixed(6));
       if ($('#analysis')) $('#analysis').textContent = text;
       if ($('#invoice')) $('#invoice').onclick = () => openCoach('invoice');
       if ($('#checkPay')) $('#checkPay').onclick = () => openCoach('check');
@@ -389,5 +418,5 @@ export function extras({ modal, lang, get, post, copy }) {
         );
     }
   }
-  return { render };
+  return { render, profile };
 }

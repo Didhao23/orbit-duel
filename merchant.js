@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import { makeServer } from './server.js';
 import { relay } from './relay.js';
-import { amount, coaching, wallet } from './coach.js';
+import { amount, coaching, wallet, checkCredits } from './coach.js';
 import { check, random } from './public/engine.js';
 import { fetchBlock } from './chain.js';
 
@@ -50,6 +50,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   check(env.ORBIT_TESTNET === '1' && env.OVERPAY_TOKEN, 'Use Start-Coach.ps1 or follow COACH.md');
   const provider = env.ORBIT_UTEST_ADDRESS ? manualWallet(env.ORBIT_UTEST_ADDRESS) : wallet(env);
   check(provider.manual || (env.ZECD_USER && env.ZECD_PASSWORD), 'Missing wallet settings');
+  const ready = () => checkCredits(env.OVERPAY_TOKEN);
+  try {
+    await ready();
+    console.log('Overpay key and minimum Core balance checked. No inference order has been created.');
+  } catch (error) {
+    console.error('Merchant stopped.', error.message);
+    process.exit(1);
+  }
   if (provider.manual) {
     console.log('Verify the exact memo, ' + amount + ' TAZ and at least 3 confirmations in your wallet.');
     console.log('Only then type: approve OD-… received_txid_in_lowercase_hex');
@@ -60,7 +68,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const server = makeServer(
     fetchBlock,
     relay({ file: 'merchant-ledger.local' }),
-    coaching(env, provider),
+    coaching(env, provider, undefined, ready),
   );
   server.listen(3032, '127.0.0.1', () =>
     console.log('Testnet service http://127.0.0.1:3032 — keep this terminal open.'),

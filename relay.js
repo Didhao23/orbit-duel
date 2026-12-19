@@ -131,5 +131,10 @@ export function relay({ file, load = getDataset } = {}) {
     t.report = { ...report, award };
     return view();
   }
-  return { reports, run };
+  const accounts = {
+    get: (id) => db.users[id] ?? { coins: 0, skins: ['ice'], skin: 'ice', count: 0 },
+    ids: () => Object.keys(db.users),
+    update: (entries) => commit({ ...db, users: { ...db.users, ...entries } }),
+  };
+  return { reports, run, accounts };
 }

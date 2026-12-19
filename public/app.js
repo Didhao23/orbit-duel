@@ -10,6 +10,8 @@ import {
   random,
   sameBlock,
 } from './engine.js';
+import { soundOn, toggle, sfx, allocation, battle, clearBattle } from './effects.js';
+import { arena } from './league.js';
 import { extras } from './extras.js';
 import { portraits, space, worlds } from './art.js';
 import { lang, t, icon } from './ui.js';
@@ -31,37 +33,22 @@ let g,
 let busy = false,
   stop = false,
   timer,
-  ctx,
   polling = false;
-let sound = localStorage.sound === 'on';
+
 document.documentElement.lang = lang;
 label('#lang', lang === 'ru' ? 'EN' : 'RU');
 $$('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
 $$('[data-i]').forEach((e) => (e.outerHTML = icon(e.dataset.i)));
 function soundButton() {
+  const sound = soundOn();
   $('#sound').innerHTML = icon(sound ? 'sound' : 'mute');
   $('#sound').title = t('sound');
   $('#sound').setAttribute('aria-pressed', String(sound));
 }
-function beep(hz = 500) {
-  if (!sound || !window.AudioContext) return;
-  ctx ||= new AudioContext();
-  const osc = ctx.createOscillator(),
-    gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.value = hz;
-  gain.gain.setValueAtTime(0.12, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.17);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start();
-  osc.stop(ctx.currentTime + 0.18);
-}
 soundButton();
 $('#sound').onclick = () => {
-  sound = !sound;
-  localStorage.sound = sound ? 'on' : 'off';
+  toggle();
   soundButton();
-  beep();
 };
 $('#lang').onclick = () => {
   localStorage.lang = lang === 'en' ? 'ru' : 'en';
@@ -118,24 +105,25 @@ function save() {
 function change(i, amount) {
   if (frozen() || (amount === 1 ? !free() : !move[i])) return;
   move[i] += amount;
-  beep(350 + i * 95 + move[i] * 20);
+  allocation(cards[i], i, move[i], amount);
   save();
   controls();
 }
 cards.forEach((card, i) => {
   card.querySelector('.plus').onclick = () => change(i, 1);
+  card.querySelector('.scene').onclick = () => change(i, 1);
   card.querySelector('.minus').onclick = () => change(i, -1);
 });
 $('#reset').onclick = () => {
   move = [0, 0, 0];
-  beep(240);
+  sfx('clear');
   save();
   controls();
 };
 $('#shuffle').onclick = () => {
   if (!free()) move = [0, 0, 0];
   while (free()) move[Math.floor(Math.random() * 3)]++;
-  beep(660);
+  sfx('shuffle');
   save();
   controls();
 };
@@ -186,6 +174,32 @@ async function post(path, body) {
   return res.json();
 }
 const feature = extras({ modal, lang, get: () => ({ g, access }), post, copy });
+const competition = arena({
+  profile: feature.profile,
+  modal,
+  post,
+  get: () => g,
+  enter: ({ id, key }) => {
+    clearTimeout(timer);
+    sessionStorage.orbit = JSON.stringify({
+      access: { id, key },
+      shown: 0,
+      move: [0, 0, 0],
+      pending: null,
+      pins: [null, null],
+    });
+    history.replaceState(null, '', '/');
+    location.reload();
+  },
+  action: async (op) => {
+    const state = await request(op);
+    g = state;
+    clearTimeout(timer);
+    stop = true;
+    return state;
+  },
+  quit: () => startNew(true),
+});
 const request = (action = 'state', data = {}) =>
   post('play', { key: access.key, id: access.id, action, round: shown, ...data });
 function render() {
@@ -249,6 +263,7 @@ function render() {
     t(revealed ? (final ? 'again' : 'next') : g.commits[s] ? 'sealed' : 'lock');
   label('#block', t(g.source === 'api' ? 'block' : 'archive') + ' #' + number(g.block.height));
   feature.render(final);
+  competition.render(g);
   $('#memo span').textContent = t(final ? 'copy' : 'memo');
   controls();
 }
@@ -270,19 +285,19 @@ async function accept(state) {
     if (seen) pins[s] = seen;
   }
   if (pending && pins[state.seat]) check(pins[state.seat] === pending.commit);
-  const fresh = state.rounds.length > (g?.rounds.length || 0);
+  const fresh = !!g && state.rounds.length > g.rounds.length;
   g = state;
   if (result()) pending = null;
   save();
   render();
   if (fresh) {
-    beep(620);
-    setTimeout(() => beep(870), 130);
+    battle(g, cards);
   }
 }
 function schedule() {
   clearTimeout(timer);
-  if (!stop && g && !result() && !g.bot) timer = setTimeout(() => turn(), 1500);
+  if (!stop && g && !g.ranking?.closed && (!result() || g.ranking) && !g.bot)
+    timer = setTimeout(() => turn(), 1500);
 }
 async function turn(lock = false) {
   if (busy || stop) return;
@@ -312,6 +327,10 @@ async function turn(lock = false) {
       const state = await request();
       await accept(state);
     }
+    if (g.ranking?.closed && g.ranking.closed !== 'complete') {
+      stop = true;
+      return;
+    }
     if (pending && !result() && !g.commits[g.seat]) {
       await accept(await request('commit', { commit: pending.commit }));
     }
@@ -330,14 +349,17 @@ async function turn(lock = false) {
 }
 $('#lock').onclick = async () => {
   if (!result()) {
-    beep();
+    sfx('lock');
     await turn(true);
     return;
   }
   if (shown === 2) {
+    if (g.ranking) return competition.begin();
     startNew(g.bot);
     return;
   }
+  clearBattle();
+  sfx('next');
   shown++;
   move = [0, 0, 0];
   pins = [...g.commits];
@@ -352,6 +374,8 @@ function startNew(bot) {
   location.reload();
 }
 function switchMode(bot) {
+  if (competition.isLive()) return $('#resign').click();
+  if (g?.ranking?.closed) return startNew(bot);
   if (g && g.bot === bot && !stop && !result() && !g.rounds.length && !pending) return;
   if (!g || g.rounds.length === 3 || (g.bot && !move.some(Boolean) && !g.rounds.length))
     return startNew(bot);
@@ -529,7 +553,7 @@ async function boot() {
     if (/^[0-9a-f]{32}\.[0-9a-f]{48}$/.test(invite)) {
       const [id, key] = invite.split('.');
       access = { id, key: random(24) };
-      await post('play', { id, key: access.key, invite: key, action: 'join' });
+      await post('play', { id, key: access.key, invite: key, profile: feature.profile, action: 'join' });
       history.replaceState(null, '', '/');
       save();
     } else if (sessionStorage.orbit) {
@@ -539,7 +563,10 @@ async function boot() {
       await turn();
       return;
     }
-    const data = await post('create', { bot: sessionStorage.mode !== 'friend' });
+    const data = await post('create', {
+      bot: sessionStorage.mode !== 'friend',
+      profile: feature.profile,
+    });
     access = { id: data.state.id, key: data.key, invite: data.invite };
     await accept(data.state);
     schedule();

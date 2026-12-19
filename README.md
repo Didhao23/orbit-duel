@@ -24,11 +24,17 @@ Orbit Duel gives both players a public map and a private planning phase. Each pl
 
 The replay lets a recipient inspect every planet and recompute the result without an account, a live room or a persistent match database.
 
+### Ranked play and events
+
+Open **Ranked → Find opponent** in two separate browser profiles on the same server. Each pilot begins at 1000 Elo. The queue starts within 100 points and widens by 50 every ten seconds, up to 1000. There is no bot fallback. Each round lasts up to 120 seconds. One inactive player forfeits, two idle players void the match. Elo uses K = 32. Bot and friend matches are unrated. The leaderboard displays the top 50 pseudonymous pilots on this server. A fresh browser profile creates a new identity.
+
+Daily missions reward finishing a full duel (+5), capturing the featured planet three times (+10) and completing a ranked match (+15). Star sprint asks players to pick the highest scoring margin in three tactical puzzles within 30 seconds. At least two correct answers earn 10 Orbit once daily. Events reset at midnight UTC+5. Sound is synthesized in the browser and can be muted. Particle effects respect reduced motion.
+
 ## 3. Zcash Integration
 
 ### Earn cosmetic rewards for public data checks
 
-Choose **Earn → Check a block**. The browser gets an ordered list of public transaction IDs for a recent block. It recomputes the transaction Merkle root using Web Crypto. The server independently computes the same tree using Node and compares it to the root reported by the explorer. Each newly verified block earns 10 Orbit coins. A pilot suit costs 10, 20 or 30 coins. Suits are cosmetic and visible only in the owner's browser.
+Choose **Earn → Check a block**. The browser gets an ordered list of public transaction IDs for a recent block. It recomputes the transaction Merkle root using Web Crypto. The server independently computes the same tree using Node and compares it to the root reported by the explorer. Each newly verified block earns 10 Orbit coins. A pilot suit costs 10, 20 or 30 coins. Suits are cosmetic. Ranked opponents can see your suit.
 
 The [JSON feed](http://127.0.0.1:3031/reports) publishes the height, block hash, transaction count, two roots, time and result. Wallet and explorer developers can reproduce a discrepancy with the [block dashboard](https://api.blockchair.com/zcash/dashboards/block/3692595) and [Zebra's transaction tree specification](https://github.com/ZcashFoundation/zebra/blob/main/zebra-chain/src/block/merkle.rs). This tests one explorer's internal consistency. It does not validate consensus, prove mining work or mint ZEC.
 
@@ -68,7 +74,7 @@ node verify.js example.txt --network
 npm run doctor
 ```
 
-The 20 automated tests run offline. `npm run doctor` separately checks a recent Zcash block and Overpay's public model listing. It makes no purchases. The tests use offline fixtures. They exercise map parsing and fallback, allocation limits, scoring, invitation reuse, room expiry, commitment binding, reveal ordering, concurrent actions, tamper detection, bot privacy and HTTP boundaries. The recorded example prints three rounds and verifies six commitments for block 3692623, with a final score of 13 to 14. The optional network command additionally checks the hash and Equihash prefix against Blockchair. A provider error fails that check.
+The 26 automated tests run offline, including queue, rating, daily reward, sprint and credit checks. `npm run doctor` separately checks a recent Zcash block and Overpay's public model listing. It makes no purchases. The tests use offline fixtures. They exercise map parsing and fallback, allocation limits, scoring, invitation reuse, room expiry, commitment binding, reveal ordering, concurrent actions, tamper detection, bot privacy and HTTP boundaries. The recorded example prints three rounds and verifies six commitments for block 3692623, with a final score of 13 to 14. The optional network command additionally checks the hash and Equihash prefix against Blockchair. A provider error fails that check.
 
 ### Reproduce a match in under three minutes
 
@@ -82,7 +88,7 @@ The 20 automated tests run offline. `npm run doctor` separately checks a recent 
 
 ## 7. Project Limitations
 
-- The server is trusted to serve honest code, hold reveals, choose the reported block and coordinate rooms. Network endpoints see connection metadata. Blockchair sees the server's requests for public block data. No ad trackers or analytics are included. The server stores a hash of a random local profile token, balances, unlocked suits and up to 4,096 recent public reports in a local JSON ledger. The profile token in browser storage grants access to these cosmetics. Clearing it loses that access. The ledger is designed for one server process and has no Sybil protection. Rooms expire after one hour and are purged on new room creation or server restart. Session storage persists through reloads. Language and sound preferences persist locally.
+- The server is trusted to serve honest code, hold reveals, choose the reported block and coordinate rooms. Network endpoints see connection metadata. Blockchair sees the server's requests for public block data. No ad trackers or analytics are included. The server stores a hash of a random local profile token, balances, leaderboard stats, daily progress, unlocked suits and up to 4,096 recent public reports in a local JSON ledger. The profile token in browser storage grants access to these cosmetics. Clearing it loses that access. The ledger is designed for one server process and has no Sybil protection. Rooms expire after one hour and are purged on new room creation or server restart. Session storage persists through reloads. Language and sound preferences persist locally.
 - Invitations are single-use bearer links. The first browser to redeem a link claims the guest seat. Protect the URL. A lost tab, missing reveal or discarded salt can stall a match. Start a new one if necessary. No identity checks, forfeit enforcement or dispute service are provided.
 - The browser verifies consistency. The memo is unsigned. A fabricated transcript can be internally consistent. The external block check relies on a third-party provider. Reorganizations, rate limits and stale blocks are possible. No full-node consensus validation, miner-resistant random draw or zero-knowledge proof is claimed.
 - Energy, stars and Orbit coins have no monetary value. No wagers or payouts are supported. The separate coach accepts testnet TAZ only. Overpay inference uses actual merchant credits. See [configuration, privacy and limits](COACH.md).

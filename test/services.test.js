@@ -146,7 +146,12 @@ test('simulated zecd payment gates one idempotent Overpay order, polling and rep
     return Response.json({
       data: {
         id: 'test-order',
-        delivered_content: JSON.stringify({ error: false, description: 'Simulated advice' }),
+        delivered_content: JSON.stringify({
+          error: false,
+          description: 'Simulated advice',
+          usage: { cost: 0.0009 },
+          model: 'fixture-model',
+        }),
       },
     });
   });
@@ -162,6 +167,7 @@ test('simulated zecd payment gates one idempotent Overpay order, polling and rep
   await Promise.all([run('check'), run('check')]);
   assert.equal((await run('check')).state, 'done');
   assert.equal((await run('check')).text, 'Simulated advice');
+  assert.deepEqual((await run('check')).usage, { usd: 0.0009, model: 'fixture-model' });
   assert.equal(posts, 1);
   assert.equal(reads, 1);
   await run('invoice', 1);

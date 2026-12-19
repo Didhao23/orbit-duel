@@ -87,6 +87,26 @@ export const LISTING = '7d695e95-6c9c-5a26-a685-57fec7f8bfad';
 export const MODEL = 'openai/gpt-5-mini';
 export const MAX_CENTS = 5;
 
+// Read-only check before the merchant accepts a test payment. Never return balances to players.
+export async function checkCredits(token, transport = fetch) {
+  check(typeof token === 'string' && token.trim().length > 0, 'Enter an Overpay developer key.');
+  const result = await transport('https://overpay.com/api/v1/merchant_credits', {
+    headers: { Authorization: 'Bearer ' + token },
+    redirect: 'error',
+    signal: AbortSignal.timeout(7500),
+  });
+  check(result.ok, result.status === 401 ? 'Overpay rejected this key.' : 'Overpay credit check failed.');
+  const { data } = await result.json();
+  check(
+    Array.isArray(data) &&
+      data.some(
+        (c) => c.core === true && Number.isSafeInteger(c.balance_cents) && c.balance_cents >= MAX_CENTS,
+      ),
+    'At least $0.05 in Core credits is required.',
+  );
+  return true;
+}
+
 export function inference(token, transport = fetch) {
   return async function run(order) {
     const prompt =
@@ -131,11 +151,21 @@ export function inference(token, transport = fetch) {
     if (!data.delivered_content) return null;
     const result = JSON.parse(data.delivered_content);
     check(!result.error && typeof result.description === 'string' && result.description.trim());
+    const cost = result.usage?.cost;
+    order.usage = {
+      model: typeof result.model === 'string' ? result.model.slice(0, 100) : MODEL,
+      usd: typeof cost === 'number' && Number.isFinite(cost) && cost >= 0 ? cost : null,
+    };
     return result.description.slice(0, 2400);
   };
 }
 
-export function coaching(env = {}, provider = wallet(env), ask = inference(env.OVERPAY_TOKEN)) {
+export function coaching(
+  env = {},
+  provider = wallet(env),
+  ask = inference(env.OVERPAY_TOKEN),
+  preflight = null,
+) {
   const enabled = Boolean(
     env.ORBIT_TESTNET === '1' &&
     env.OVERPAY_TOKEN &&
@@ -153,6 +183,7 @@ export function coaching(env = {}, provider = wallet(env), ask = inference(env.O
       check(enabled && ['invoice', 'check'].includes(op));
       if (op === 'invoice' && !order) {
         check(game.expires > Date.now() + 15 * 60000);
+        if (preflight) await preflight();
         const invoice = await provider.issue();
         order = pair[seat] = { ...invoice, id: randomUUID(), lang, rows };
       }
@@ -176,6 +207,9 @@ export function coaching(env = {}, provider = wallet(env), ask = inference(env.O
       amount,
       state,
       text: order?.text || null,
+      usage: order?.text ? (order.usage ?? null) : null,
+      method: enabled ? (provider.manual ? 'manual' : 'zecd') : null,
+      expires: game.expires,
       memo: state === 'waiting' ? order.memo : null,
       uri:
         state === 'waiting'
