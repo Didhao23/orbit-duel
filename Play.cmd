@@ -7,8 +7,8 @@ if errorlevel 1 (
  exit /b 1
 )
 set HOST=127.0.0.1
-set PORT=3030
+set PORT=3031
 echo Orbit Duel - Keep this window open while playing.
-start "" "http://127.0.0.1:3030/"
+start "" "http://127.0.0.1:3031/"
 node server.js
 if errorlevel 1 pause

@@ -10,6 +10,7 @@ import {
   random,
   sameBlock,
 } from './engine.js';
+import { extras } from './extras.js';
 import { portraits, space, worlds } from './art.js';
 import { lang, t, icon } from './ui.js';
 
@@ -184,6 +185,7 @@ async function post(path, body) {
   if (!res.ok) throw Error('Request failed');
   return res.json();
 }
+const feature = extras({ modal, lang, get: () => ({ g, access }), post, copy });
 const request = (action = 'state', data = {}) =>
   post('play', { key: access.key, id: access.id, action, round: shown, ...data });
 function render() {
@@ -246,6 +248,7 @@ function render() {
     icon(revealed ? (final ? 'reset' : 'arrow') : 'lock') +
     t(revealed ? (final ? 'again' : 'next') : g.commits[s] ? 'sealed' : 'lock');
   label('#block', t(g.source === 'api' ? 'block' : 'archive') + ' #' + number(g.block.height));
+  feature.render(final);
   $('#memo span').textContent = t(final ? 'copy' : 'memo');
   controls();
 }

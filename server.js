@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { check } from './public/engine.js';
+import { relay } from './relay.js';
+import { coaching } from './coach.js';
 import { Match } from './referee.js';
 import { fetchBlock, seed } from './chain.js';
 
@@ -24,7 +26,7 @@ async function body(req) {
   return JSON.parse(data);
 }
 
-export function makeServer(get = fetchBlock) {
+export function makeServer(get = fetchBlock, relayService = relay(), coach = coaching()) {
   const rooms = new Map(),
     limits = new Map();
   function throttle(ip, cost) {
@@ -47,6 +49,10 @@ export function makeServer(get = fetchBlock) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     const path = req.url.split('?')[0];
+    if (req.method === 'GET' && path === '/reports') {
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify(relayService.reports()));
+    }
     if (req.method === 'GET' && /^\/(?:[a-z0-9.]+|fonts\/[a-z0-9.-]+)?$/.test(path)) {
       const file = path === '/' ? '/index.html' : path;
       try {
@@ -83,6 +89,14 @@ export function makeServer(get = fetchBlock) {
           invite: match.invite,
         });
       }
+      if (path === '/relay' || path === '/coach') {
+        const game = rooms.get(args.id);
+        check(game && typeof args.key === 'string' && game.expires > Date.now());
+        const seat = game.keys.indexOf(args.key);
+        check(seat >= 0);
+        if (path === '/relay') return send(await relayService.run(game, seat, args));
+        return send(await coach(game, seat, args));
+      }
       check(path === '/play' && rooms.has(args.id), 'Room unavailable');
       return send(await rooms.get(args.id).handle(args));
     } catch (e) {
@@ -98,7 +112,9 @@ export function makeServer(get = fetchBlock) {
   });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const port = Number(process.env.PORT || 3030),
+  const port = Number(process.env.PORT || 3031),
     host = process.env.HOST || '127.0.0.1';
-  makeServer().listen(port, host, () => console.log('Orbit Duel running at http://' + host + ':' + port));
+  makeServer(fetchBlock, relay({ file: 'orbit-ledger.local' })).listen(port, host, () =>
+    console.log('Orbit Duel running at http://' + host + ':' + port),
+  );
 }

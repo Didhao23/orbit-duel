@@ -1049,3 +1049,218 @@ details summary {
     font-size: 16px;
   }
 }
+#coins {
+  color: var(--gold);
+  padding: 0 10px;
+  gap: 6px;
+  background: #282333;
+  border-color: #6f5333;
+}
+#coins img,
+.coin {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
+#earn {
+  color: #ffe8a9;
+  font-size: 12px;
+}
+#coach {
+  color: #afaaff;
+}
+.console #coach {
+  background: #302951;
+  border: 1px solid #7561b4;
+  padding: 14px 20px;
+  border-radius: 9px;
+  color: #ece5ff;
+}
+[data-skin='solar'] {
+  filter: hue-rotate(218deg) saturate(1.6);
+}
+[data-skin='orchid'] {
+  filter: hue-rotate(102deg) saturate(1.35);
+}
+[data-skin='aurora'] {
+  filter: hue-rotate(315deg) saturate(1.6);
+  box-shadow: 0 0 15px #68e7ff77;
+}
+.bank {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #23213b;
+  border: 1px solid #4d4668;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 15px 0;
+}
+#content .bank b {
+  font-size: 23px;
+  color: var(--gold);
+}
+.bank small {
+  margin-left: auto;
+  text-align: right;
+}
+.extra h3 {
+  font: 18px Russo;
+  color: white;
+  margin: 15px 0 9px;
+}
+.extra p {
+  margin: 8px 0 13px;
+}
+.extra .tiny {
+  font-size: 13px;
+}
+.extra .wide {
+  width: 100%;
+  font-size: 16px;
+  min-width: 0;
+  min-height: 46px;
+  margin: 4px 0 9px;
+}
+.closet {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.closet button {
+  font: 14px Russo;
+  flex-direction: column;
+  border: 1px solid #485079;
+  border-radius: 10px;
+  background: #1b203b;
+  padding: 10px 3px;
+}
+.closet button.active {
+  border-color: var(--gold);
+  background: #292439;
+}
+.closet small {
+  color: var(--gold);
+  height: 20px;
+}
+.closet .coin {
+  width: 17px;
+  height: 17px;
+}
+.closet .avatar {
+  width: 48px;
+  height: 48px;
+}
+.notice:not(:empty) {
+  margin-top: 13px;
+}
+.coachTag {
+  font: 13px Mono;
+  color: var(--ice);
+  margin: 15px 0;
+}
+.replayGrid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  font: 14px/2.1 Mono;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  background: #0b1026;
+}
+.replayGrid div:nth-child(4n + 1) {
+  text-align: left;
+}
+.replayGrid div:nth-child(n + 5):nth-child(-n + 8) {
+  color: var(--gold);
+}
+.replayGrid div:nth-child(n + 9):nth-child(-n + 12) {
+  color: var(--rose);
+}
+.replayGrid div:nth-child(n + 13):nth-child(-n + 16) {
+  color: var(--ice);
+}
+.replayGrid div:nth-child(n + 17) {
+  color: #7ef7c8;
+}
+#analysis {
+  white-space: pre-line;
+  padding: 12px;
+  background: #222344;
+  border-radius: 12px;
+}
+@media (max-width: 1100px) {
+  #earn,
+  .tools #help span {
+    display: none;
+  }
+  .tools #help {
+    margin: 0;
+  }
+}
+@media (max-width: 900px) {
+  .nav {
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  .modes {
+    order: 3;
+    width: 100%;
+  }
+  .modes button {
+    flex: 1;
+  }
+  .console #coach {
+    padding: 10px;
+  }
+}
+@media (max-width: 530px) {
+  #coins {
+    padding: 0 5px;
+    gap: 2px;
+  }
+  #coins img {
+    width: 18px;
+    height: 18px;
+  }
+  .tools {
+    gap: 3px;
+  }
+  .replayGrid {
+    font-size: 12px;
+  }
+  .closet {
+    gap: 4px;
+  }
+  .closet .avatar {
+    width: 41px;
+    height: 41px;
+  }
+  .console #coach {
+    font-size: 13px;
+  }
+}
+@media (max-width: 375px) {
+  .nav {
+    gap: 6px;
+  }
+  .brand {
+    font-size: 11px;
+  }
+  .brand img {
+    width: 25px;
+  }
+  .tools button {
+    min-width: 29px;
+  }
+  #coins {
+    font-size: 12px;
+  }
+}
+#qrpay {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 10px auto;
+}

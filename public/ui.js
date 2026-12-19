@@ -117,8 +117,8 @@ const phrases = {
     'Закрепите ход. Сначала оба игрока отправляют хеш хода со случайной солью. Затем ходы открываются автоматически. На каждой планете выигрывает больший вклад. При равенстве никто не получает звёзд.',
   ],
   rules3: [
-    'Most stars after three rounds wins. Open the Zcash block to check the map or save a 500-byte memo to replay the duel. No wallet, bets or real funds.',
-    'Побеждает тот, кто соберёт больше звёзд за три раунда. Проверьте карту по блоку Zcash или сохраните повтор в memo на 500 байт. Здесь нет кошельков, ставок и реальных денег.',
+    'Most stars after three rounds wins. Open the Zcash block to check the map or save a 500-byte memo to replay the duel. No bets. A separate optional coach accepts testnet payments.',
+    'Побеждает тот, кто соберёт больше звёзд за три раунда. Проверьте карту по блоку Zcash или сохраните повтор в memo на 500 байт. Без ставок. Для ИИ-тренера доступна отдельная тестовая оплата.',
   ],
   helpFriend: [
     'To play a friend, open the invite in a second browser on this computer. Remote play requires a shared HTTPS server. The first browser to use the invite claims the second seat.',

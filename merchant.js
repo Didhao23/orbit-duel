@@ -1,0 +1,68 @@
+import { createInterface } from 'node:readline';
+import { pathToFileURL } from 'node:url';
+import { makeServer } from './server.js';
+import { relay } from './relay.js';
+import { amount, coaching, wallet } from './coach.js';
+import { check, random } from './public/engine.js';
+import { fetchBlock } from './chain.js';
+
+// Testnet only. No web endpoint can authorize a payment. An operator must
+// check a received shielded memo in their wallet and approve it in this terminal.
+export function manualWallet(address, notify = console.log) {
+  check(
+    /^utest1[023456789acdefghjklmnpqrstuvwxyz]{60,490}$/.test(address),
+    'Expected a testnet Unified Address (utest1…).',
+  );
+  const requests = new Map(),
+    spent = new Set();
+  return {
+    manual: true,
+    async issue() {
+      const memo = 'OD-' + random(10);
+      requests.set(memo, {});
+      notify('Invoice ' + memo + ' | ' + amount + ' TAZ');
+      return { address, memo, index: memo };
+    },
+    approve(line) {
+      const [cmd, memo, txid, ...extra] = line.trim().split(/\s+/);
+      const row = requests.get(memo);
+      if (
+        extra.length ||
+        cmd !== 'approve' ||
+        !row ||
+        row.txid ||
+        !/^[a-f0-9]{64}$/.test(txid) ||
+        spent.has(txid)
+      )
+        return false;
+      spent.add(txid);
+      row.txid = txid;
+      return true;
+    },
+    async receipt(code) {
+      const row = requests.get(code);
+      return row?.txid ? { txid: row.txid } : null;
+    },
+  };
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const env = process.env;
+  check(env.ORBIT_TESTNET === '1' && env.OVERPAY_TOKEN, 'Use Start-Coach.ps1 or follow COACH.md');
+  const provider = env.ORBIT_UTEST_ADDRESS ? manualWallet(env.ORBIT_UTEST_ADDRESS) : wallet(env);
+  check(provider.manual || (env.ZECD_USER && env.ZECD_PASSWORD), 'Missing wallet settings');
+  if (provider.manual) {
+    console.log('Verify the exact memo, ' + amount + ' TAZ and at least 3 confirmations in your wallet.');
+    console.log('Only then type: approve OD-… received_txid_in_lowercase_hex');
+    createInterface({ input: process.stdin }).on('line', (line) =>
+      console.log(provider.approve(line) ? 'Approved' : 'Ignored'),
+    );
+  }
+  const server = makeServer(
+    fetchBlock,
+    relay({ file: 'merchant-ledger.local' }),
+    coaching(env, provider),
+  );
+  server.listen(3032, '127.0.0.1', () =>
+    console.log('Testnet service http://127.0.0.1:3032 — keep this terminal open.'),
+  );
+}
