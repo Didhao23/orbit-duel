@@ -52,3 +52,17 @@ In each record the first byte holds Terra in its high nibble and Ignis in its lo
 ## What the check establishes
 
 A consistent memo shows which fleets yield the supplied score under the included map. To check the block source separately, fetch its height from Blockchair or use your own Zcash node and compare the hash and first 48 solution hex characters. The app's second lookup uses the same provider. It does not validate chain consensus. No participant identities, player signatures, timing evidence, bets or on-chain commitments are present. A person able to rewrite *all* data could create another internally consistent replay. Keep the originally observed commitments to compare a disputed replay.
+
+## Arcade records
+
+A public record is an ASCII line of up to 160 bytes. Example in [arcade.txt](arcade.txt).
+
+```
+OA1.mode.height.hash.equihash.actions.hits.misses
+```
+
+The mode is `ring` or `race`. The block height is decimal, the hash is 64 lowercase hex characters, and the solution prefix is 48 lowercase hex characters. Each action is a digit from 0 to 2. In wrestling this selects sweep, hip throw or sprawl. In slalom it selects left, middle or right.
+
+The UTF-8 string `orbit/arcade/1/{mode}/{height}/{hash}/{equihash}` determines the course via SHA-256. [course.js](public/course.js) maps bytes to challenges and adjusts repeated targets. A feint is a visual cue. Only the final target scores. The third miss ends either mode. Wrestling also ends on the third hit. Slalom ends after twelve choices. The verifier reconstructs the course, requires an exact terminal sequence and compares both counts and the canonical encoding.
+
+OA1 has no signatures, player identity, clock or proof of payment. It lets a viewer recompute the score. A different history with a matching score can also be valid. The public puzzle can be solved in advance. The server never credits a profile for importing a record. Use `node verify.js arcade.txt --network` for a separate comparison with the block explorer.

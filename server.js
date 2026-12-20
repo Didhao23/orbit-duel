@@ -10,6 +10,7 @@ import { expedition, view, fly, passReward, pilotPlan } from './voyage.js';
 import { charge, eligible, workshop } from './economy.js';
 import { beacon } from './beacon.js';
 import { signals } from './signals.js';
+import { arcade } from './arcade.js';
 import { Match } from './referee.js';
 import { fetchBlock, seed } from './chain.js';
 
@@ -34,6 +35,7 @@ async function body(req) {
 export function makeServer(get = fetchBlock, relayService = relay(), coach = coaching()) {
   const monitor = beacon();
   const store = relayService.accounts;
+  const games = arcade(store, () => seed(get));
   const shop = workshop(relayService, () => seed(get));
   const rooms = new Map(),
     limits = new Map();
@@ -124,7 +126,7 @@ export function makeServer(get = fetchBlock, relayService = relay(), coach = coa
         req.socket.remoteAddress,
         path === '/play' || path === '/signals'
           ? 1
-          : path === '/league' || path === '/deck'
+          : path === '/league' || path === '/deck' || path === '/arcade'
             ? 3
             : path === '/relay' || path === '/voyage'
               ? 10
@@ -132,6 +134,12 @@ export function makeServer(get = fetchBlock, relayService = relay(), coach = coa
       );
       const args = await body(req);
       if (['/deck', '/create', '/voyage', '/relay'].includes(path)) competition.clean();
+      if (path === '/arcade') {
+        if (args.op === 'start') {
+          return send(await reserve(args, 'arcade-' + args.mode, (id) => games.start(id, args)));
+        }
+        return send(games.run(identity(args.profile), args));
+      }
       if (path === '/invite') {
         const g = rooms.get(args.id);
         check(

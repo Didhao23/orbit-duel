@@ -56,18 +56,22 @@ export function sfx(kind, i = 1, count = 0) {
     });
   const base = [330, 415, 494][i] || 392;
   switch (kind) {
+    case 'bell':
+      for (const n of [740, 1110, 1480]) tone(n, n * 0.99, 0.75, 0, 'sine', 0.14);
+      break;
+    case 'slam':
+      tone(160, 31, 0.35, 0, 'sine', 0.92);
+      tone(115, 35, 0.31, 0.02, 'triangle', 0.64);
+      tone(1300, 80, 0.11, 0, 'sawtooth', 0.12);
+      tone(900, 130, 0.16, 0.06, 'square', 0.055);
+      break;
+    case 'dodge':
+      tone(90, 490, 0.19, 0, 'triangle', 0.35, (i - 1) * 0.7);
+      break;
     case 'up':
     case 'down': {
       const f = base * 2 ** (count / 24);
-      tone(
-        f * (kind === 'up' ? 0.72 : 1.25),
-        f,
-        0.13,
-        0,
-        'triangle',
-        0.32,
-        Math.min(0.9, (i - 1) * 0.45),
-      );
+      tone(f * (kind === 'up' ? 0.72 : 1.25), f, 0.13, 0, 'triangle', 0.32, Math.min(0.9, (i - 1) * 0.45));
       tone(f * 2, f * 2, 0.11, 0.042, 'sine', 0.09);
       break;
     }
@@ -206,9 +210,7 @@ export function celebrate() {
 export function clearBattle() {
   epoch++;
   particles = [];
-  document
-    .querySelectorAll('.resolving,.impact')
-    .forEach((el) => el.classList.remove('resolving', 'impact'));
+  document.querySelectorAll('.resolving,.impact').forEach((el) => el.classList.remove('resolving', 'impact'));
 }
 export function battle(game, cards, outcomes = null, finished = null) {
   clearBattle();

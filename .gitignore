@@ -5,3 +5,5 @@ node_modules/
 *.local
 *.local.tmp
 /HANDOFF.md
+/qa/*.png
+/qa/package-lock.json

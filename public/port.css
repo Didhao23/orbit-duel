@@ -1035,3 +1035,65 @@ body[data-theme='crown'] #sky {
     font-size: 9px;
   }
 }
+#arcadeLink {
+  color: var(--ice);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+#arcadeLink.on {
+  background: #2d3857;
+  border-radius: 6px;
+  box-shadow: inset 0 1px #59618a;
+}
+.dock #arcadeLink {
+  font: 14px Russo;
+}
+.dock #arcadeLink i {
+  color: var(--ice);
+}
+@media (max-width: 1230px) {
+  .voy .nav .modes > * {
+    padding-inline: 9px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .voy .nav #earn {
+    display: none;
+  }
+}
+@media (min-width: 921px) and (max-width: 1080px) {
+  .voy .nav .modes i {
+    display: none;
+  }
+  .voy .nav .modes > * {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .voy .nav .tools button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 850px) {
+  .dock #arcadeLink {
+    font-size: 12px;
+  }
+}
+@media (max-width: 630px) {
+  .voy .nav .modes > *,
+  .voy .nav .modes #shopLink {
+    padding-inline: 2px;
+    font-size: clamp(10px, 2.8vw, 13px);
+    gap: 1px;
+  }
+  .voy .nav .modes i {
+    display: none;
+  }
+  .dock #arcadeLink {
+    font-size: 11px;
+  }
+  .voy .nav .modes > #sector {
+    flex: 1.24;
+  }
+}

@@ -28,6 +28,15 @@ export const ticketButtons = (coins, selected) =>
 export function port({ post, profile, modal }) {
   const api = (op, data = {}) => post('deck', { op, profile, ...data });
   const dialog = $('dialog');
+  const arcadeLink = document.createElement('a');
+  arcadeLink.href = '/arcade.html';
+  arcadeLink.id = 'arcadeLink';
+  arcadeLink.innerHTML = icon('pad') + '<span>' + t('Arcade', 'Аркада') + '</span>';
+  if (document.body.classList.contains('arcade')) {
+    arcadeLink.classList.add('on');
+    arcadeLink.setAttribute('aria-current', 'page');
+  }
+  $('#shopLink').before(arcadeLink);
   const elo = document.createElement('button');
   elo.id = 'eloBadge';
   elo.title = t(
@@ -84,7 +93,10 @@ export function port({ post, profile, modal }) {
       error();
     }
   };
-  const pending = 'admit.' + location.pathname + location.hash.slice(0, 33);
+  const pending =
+    'admit.' +
+    location.pathname +
+    (location.pathname === '/arcade.html' ? location.search.slice(0, 32) : location.hash.slice(0, 33));
   function reserve() {
     const ticket = random(24);
     sessionStorage.setItem(pending, ticket);
@@ -313,19 +325,26 @@ export function port({ post, profile, modal }) {
     $('main').append(deck);
     const names = {
       voyage: t('Expedition', 'Экспедиция'),
+      ring: t('Ring wrestling', 'Борьба на ринге'),
+      race: t('Orbital slalom', 'Орбитальный слалом'),
       bot: t('Duel with Nova', 'Дуэль с NOVA'),
       friend: t('Invite a friend', 'Позвать друга'),
       coins: t('Play for zecOrbit', 'Игра на zecOrbit'),
       coinGuest: t('Private zecOrbit duel', 'Дуэль на zecOrbit'),
       guest: t('Accept invitation', 'Принять приглашение'),
     };
-    const lead = pool
-      ? t('3 rounds · human opponent · no Elo change', '3 раунда · живой соперник · без изменения Elo')
-      : mode === 'voyage'
-        ? t('7 rounds · 12 worlds · solo flight', '7 раундов · 12 планет · одиночный полёт')
-        : mode === 'bot'
-          ? t('3 rounds · practice · no Elo', '3 раунда · тренировка · без Elo')
-          : t('Entry charged when both pilots join', 'Списание при подключении обоих игроков');
+    const lead =
+      mode === 'ring'
+        ? t('Read Nova’s stance · first to 3 points', 'Читай стойку NOVA · до 3 очков')
+        : mode === 'race'
+          ? t('12 gates · 3 shields · increasing speed', '12 ворот · 3 щита · скорость растёт')
+          : pool
+            ? t('3 rounds · human opponent · no Elo change', '3 раунда · живой соперник · без изменения Elo')
+            : mode === 'voyage'
+              ? t('7 rounds · 12 worlds · solo flight', '7 раундов · 12 планет · одиночный полёт')
+              : mode === 'bot'
+                ? t('3 rounds · practice · no Elo', '3 раунда · тренировка · без Elo')
+                : t('Entry charged when both pilots join', 'Списание при подключении обоих игроков');
     deck.innerHTML =
       '<div class="portLead"><div><h1>' +
       names[mode] +

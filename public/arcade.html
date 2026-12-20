@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Orbit Duel · Arcade</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/arena.css" />
+    <link rel="stylesheet" href="/expedition.css" />
+    <link rel="stylesheet" href="/signals.css" />
+    <link rel="stylesheet" href="/port.css" />
+    <link rel="stylesheet" href="/arcade.css" />
+  </head>
+  <body class="voy arcade">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <header>
+      <div class="nav">
+        <div class="brand"><img src="/logo.svg" alt="" />ORBIT<span>DUEL</span></div>
+        <nav class="modes">
+          <a id="sector" href="/"></a><a id="classic" href="/index.html"></a
+          ><a id="shopLink" href="/shop.html"></a>
+        </nav>
+        <div class="tools">
+          <button id="coins">
+            <img src="/logo.svg" alt="" /><span id="balance">0</span><span id="earn"></span></button
+          ><button id="rules">?</button><button id="sound"></button><button id="lang"></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div id="playfield" hidden>
+        <section class="arcTop">
+          <div class="homeHP">
+            <strong id="leftName"></strong>
+            <div id="hpA"></div>
+          </div>
+          <div class="arcTitle"><strong id="gameTitle"></strong><small id="sequence"></small></div>
+          <div class="awayHP">
+            <strong id="rightName"></strong>
+            <div id="hpB"></div>
+          </div>
+        </section>
+        <section class="cabinet">
+          <canvas id="stage"></canvas>
+          <div class="screenTop"><span id="streak"></span><span id="perfect"></span></div>
+          <div id="callout" hidden></div>
+          <div id="meter" hidden><i></i></div>
+        </section>
+        <div id="cue" aria-live="polite"></div>
+        <div id="actions"></div>
+        <div id="outcome" hidden>
+          <div>
+            <strong id="judgement"></strong>
+            <p id="receipt"></p>
+          </div>
+          <button id="record" class="minor"></button><button id="rematch" class="cta"></button>
+        </div>
+        <footer class="arcFoot">
+          <button id="seed"></button><button id="guide"></button><button id="stop"></button
+          ><button id="hangarBack"></button>
+        </footer>
+      </div>
+    </main>
+    <dialog>
+      <div class="heading">
+        <h2></h2>
+        <button id="close" aria-label="Close"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <canvas id="sparks" aria-hidden="true"></canvas>
+    <script type="module" src="/arcade.js"></script>
+  </body>
+</html>

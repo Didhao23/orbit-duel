@@ -1,0 +1,510 @@
+.arcade main {
+  width: min(970px, 94%);
+  margin-top: 22px;
+}
+.arcade #entry {
+  margin-top: 0;
+}
+.gameCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.gameCards a {
+  position: relative;
+  display: block;
+  border-radius: 14px;
+  isolation: isolate;
+  overflow: hidden;
+  border: 2px solid #434c79;
+  box-shadow: 0 6px #070815;
+  text-decoration: none;
+  background: #19142e;
+}
+.gameCards a:hover {
+  border-color: var(--ice);
+}
+.gameCards a[aria-current] {
+  border-color: var(--gold);
+  box-shadow:
+    0 5px #89553b,
+    0 0 19px #ffc16622;
+}
+.gameCards a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0e082555 0%, transparent 50%, #0b0926e8 95%);
+  z-index: -1;
+}
+.gameCards canvas {
+  width: 100%;
+  display: block;
+  position: relative;
+  z-index: -2;
+}
+.gameCards strong {
+  position: absolute;
+  left: 4%;
+  bottom: 8%;
+  font: clamp(15px, 2vw, 23px) Russo;
+  text-shadow: 0 2px 4px #111;
+}
+.gameCards small {
+  position: absolute;
+  left: 4%;
+  top: 7%;
+  font: 12px Mono;
+  background: #0d0b28ca;
+  border: 1px solid #af87c5;
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+.gameCards [aria-current] strong {
+  color: var(--gold);
+}
+.arcade .portLead h1 {
+  font-size: clamp(17px, 2vw, 23px);
+}
+.arcade .portLead {
+  margin-bottom: 17px;
+}
+.arcade .portLead p {
+  margin-top: 6px;
+}
+.arcade .portLead > b {
+  display: none;
+}
+.arcade .ticket .scene {
+  display: none;
+}
+.arcade .ticket {
+  padding: 13px 2px;
+  gap: 4px;
+  border-radius: 11px;
+}
+.arcade .ticketState {
+  font-size: 12px;
+  top: 5px;
+  right: 6px;
+  padding: 3px;
+}
+.arcade .ticketState svg,
+.arcade .ticketState i {
+  width: 13px;
+  height: 13px;
+}
+.arcade .ticket b {
+  font-size: 18px;
+}
+.arcade #joinRow {
+  min-height: 72px;
+  margin-top: 19px;
+}
+.arcade #entry h3 {
+  margin-top: 18px;
+}
+.arcTop,
+.arcFoot,
+#outcome,
+#actions,
+.memoActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.arcTop {
+  margin: 0 0 18px;
+}
+.arcTop > div {
+  flex: 1;
+  text-align: center;
+  display: grid;
+  gap: 8px;
+}
+.arcTop .homeHP {
+  text-align: left;
+  color: var(--ice);
+}
+.arcTop .awayHP {
+  text-align: right;
+  color: var(--rose);
+}
+.arcTop > div:not(.arcTitle) {
+  font: 16px Arcade;
+}
+.arcTitle strong {
+  font: 21px Russo;
+}
+.arcTitle small,
+#receipt {
+  font: 13px Mono;
+  color: var(--dim);
+}
+.arcade #hpA,
+.arcade #hpB {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 17px;
+}
+.arcade #hpB {
+  justify-content: flex-end;
+}
+.arcTop i {
+  display: block;
+  background: #282a4c;
+  transform: skew(-15deg);
+  width: 27%;
+  height: 13px;
+}
+.arcTop .lit {
+  background: currentColor;
+  box-shadow: 0 0 14px #43dfff33;
+}
+.cabinet {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 2px solid #7569a4;
+  border-radius: 15px;
+  box-shadow:
+    0 6px #0a0819,
+    0 0 44px #8146e629;
+}
+#stage {
+  width: 100%;
+  display: block;
+}
+.screenTop {
+  position: absolute;
+  inset: 13px 15px auto;
+  display: flex;
+  justify-content: space-between;
+}
+.screenTop span {
+  font: 14px Russo;
+  color: var(--gold);
+  background: #0b0c26cc;
+  padding: 6px 11px;
+  border: 1px solid #857097;
+  border-radius: 7px;
+}
+.screenTop #perfect {
+  color: white;
+}
+#callout {
+  position: absolute;
+  top: 14%;
+  width: 100%;
+  text-align: center;
+  font: clamp(15px, 3vw, 32px) Arcade;
+  text-shadow:
+    2px 4px #130d38,
+    -2px -2px #130d38;
+}
+#meter {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 7px;
+  background: #231337;
+  width: 100%;
+}
+#meter i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  background: var(--gold);
+}
+#cue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 72px;
+  font: 21px Russo;
+}
+#cue b,
+.arcade .good {
+  color: var(--ice);
+}
+#cue .cta {
+  min-height: 38px;
+  width: auto;
+  min-width: 0;
+  font: 16px Russo;
+}
+.arcade .bad {
+  color: var(--rose);
+}
+#actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.move {
+  min-height: 78px;
+  border-radius: 12px;
+  gap: 15px;
+  background: linear-gradient(#273053, #141930);
+  border: 1px solid #54618e;
+  box-shadow: 0 5px #08091c;
+  font-size: 20px;
+}
+.move:hover:enabled,
+.move[aria-pressed='true'] {
+  border-color: var(--ice);
+  color: var(--ice);
+  background: #112c45;
+  box-shadow: 0 5px #17617e;
+}
+.move kbd {
+  padding: 6px;
+  border-radius: 6px;
+  font: 13px Arcade;
+  color: var(--gold);
+  background: #100f24;
+  border: 1px solid #615780;
+}
+.move small {
+  display: block;
+  font: 13px Mono;
+  color: #c3c8e6;
+  margin-top: 4px;
+}
+.arcFoot {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 20px 0 0;
+  padding-top: 10px;
+  gap: 22px;
+}
+.arcFoot button,
+#openRecord {
+  color: var(--dim);
+  font: 14px Russo;
+  gap: 6px;
+}
+.arcFoot #seed,
+#openRecord {
+  color: var(--ice);
+}
+#stop {
+  color: var(--gold);
+}
+#outcome {
+  border: 1px solid #494975;
+  border-radius: 13px;
+  background: #131730;
+  padding: 15px;
+  flex-wrap: wrap;
+}
+#outcome strong {
+  font: 20px Russo;
+}
+#receipt {
+  margin: 4px 0 0;
+}
+#outcome > div {
+  margin-right: auto;
+}
+#outcome button,
+.memoActions button {
+  min-width: 0;
+  padding: 11px 19px;
+  min-height: 43px;
+  font: 16px Russo;
+  border-radius: 9px;
+}
+.arcHash {
+  overflow-wrap: anywhere;
+  color: var(--ice);
+}
+#memo {
+  width: 100%;
+  min-height: 118px;
+  font: 14px Mono;
+  color: white;
+  background: #0b0e24;
+  padding: 9px;
+  border: 1px solid #485283;
+  border-radius: 9px;
+  resize: vertical;
+}
+.memoActions {
+  justify-content: start;
+  margin: 5px 0 20px;
+}
+#verdict ol {
+  font: 14px/1.75 Mono;
+  text-align: left;
+}
+#verdict b {
+  color: var(--ice);
+}
+@media (max-width: 760px) {
+  .arcade main {
+    margin-top: 15px;
+  }
+  .gameCards {
+    gap: 9px;
+    margin-bottom: 20px;
+  }
+  .gameCards a {
+    border-radius: 9px;
+  }
+  .gameCards canvas {
+    width: 135%;
+    margin-left: -17.5%;
+  }
+  .gameCards small {
+    display: none;
+  }
+  .gameCards strong {
+    font-size: 15px;
+    bottom: 4%;
+    text-shadow: 1px 2px #0b0c1d;
+  }
+  .arcade .portLead h1 {
+    font: 19px Russo;
+  }
+  .arcade .portLead p {
+    font-size: 12px;
+  }
+  .arcade .portLead {
+    gap: 6px;
+  }
+  .arcade #openRecord {
+    font-size: 12px;
+    max-width: 110px;
+  }
+  .arcade .ticketRow {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .arcade .ticketRow .ticket {
+    padding: 6px 0;
+    grid-column: auto;
+    min-width: 0;
+    display: flex;
+    min-height: 82px;
+    gap: 4px;
+  }
+  .arcade .ticketRow .ticket strong {
+    font: 11px Mono;
+  }
+  .arcade .ticket b {
+    font-size: 14px;
+  }
+  .arcade .ticket > span:not(.ticketState) {
+    display: none;
+  }
+  .arcade .ticket .ticketState {
+    position: static;
+    height: 14px;
+    background: none;
+    padding: 0;
+    border: 0;
+    color: var(--gold);
+  }
+  .arcade .ticket strong {
+    font-size: 10px;
+    white-space: normal;
+  }
+  .arcTop > div:not(.arcTitle) {
+    font-size: 12px;
+  }
+  .arcTitle strong {
+    font-size: 16px;
+  }
+  .arcTitle small {
+    font-size: 10px;
+  }
+  .arcTop .arcTitle {
+    flex: 2.2;
+  }
+  .arcTop i {
+    height: 9px;
+  }
+  .arcTop {
+    margin-bottom: 12px;
+  }
+  .screenTop {
+    inset: 5px 5px auto;
+  }
+  .screenTop span {
+    font: 10px Russo;
+    padding: 3px 6px;
+  }
+  #actions {
+    gap: 6px;
+  }
+  .move {
+    font-size: 15px;
+    min-height: 69px;
+    padding: 6px;
+    gap: 4px;
+    flex-direction: column;
+  }
+  .move small {
+    font-size: 11px;
+  }
+  .move kbd {
+    display: none;
+  }
+  .arcFoot {
+    gap: 12px;
+  }
+  .arcFoot button {
+    font-size: 12px;
+  }
+  #cue {
+    font-size: 16px;
+    min-height: 61px;
+  }
+  #outcome button {
+    font-size: 14px;
+    width: auto;
+    flex: 1;
+    white-space: nowrap;
+    padding: 9px 7px;
+  }
+  #outcome > div {
+    width: 100%;
+  }
+  #outcome {
+    padding: 12px;
+  }
+}
+@media (max-width: 500px) {
+  .arcade .ticketRow .ticket strong {
+    max-width: 100%;
+    font-size: 10px;
+    line-height: 14px;
+  }
+  .arcade .ticketRow .ticket b {
+    font-size: 12px;
+  }
+  .gameCards strong {
+    font-size: clamp(11px, 3.4vw, 15px);
+  }
+  #stage {
+    width: 127%;
+    margin-left: -13.5%;
+  }
+  .arcade #joinRow {
+    padding: 11px;
+  }
+  .arcade #joinRow p {
+    font-size: 12px;
+  }
+  .arcade .portLead {
+    flex-wrap: wrap;
+  }
+  .arcade #openRecord {
+    max-width: none;
+  }
+}
